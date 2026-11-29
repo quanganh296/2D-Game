@@ -15,3 +15,4 @@ const child = spawn(electronBinary, ['.'], {
 child.on('exit', (code) => {
   process.exit(code ?? 0);
 });
+

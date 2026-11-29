@@ -14,7 +14,7 @@
     "icon:gen": "node scripts/generate-icon.mjs",
     "app:run": "npm run build && node scripts/run-desktop.mjs",
     "app:build": "npm run build && electron-builder --win dir",
-    "app:release": "npm run build && electron-builder --win zip nsis"
+    "app:release": "npm run build && electron-builder --win zip nsis --publish never"
   },
   "build": {
     "appId": "com.quanganh296.tinhanky",

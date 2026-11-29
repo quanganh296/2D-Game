@@ -1,0 +1,14 @@
+# Dependencies & Build Artifacts
+node_modules/
+dist/
+release/
+.cache/
+GameData/
+game-path.json
+
+# Logs & Editor
+*.log
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json

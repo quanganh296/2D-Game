@@ -1,0 +1,55 @@
+{
+  "name": "tinh-an-ky-desktop",
+  "version": "1.0.0",
+  "description": "Tinh Ấn Ký — 2D Pixel Action RPG & Gacha Desktop App (Windows)",
+  "author": "quanganh296",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "oxlint",
+    "preview": "vite preview",
+    "icon:gen": "node scripts/generate-icon.mjs",
+    "app:run": "npm run build && node scripts/run-desktop.mjs",
+    "app:build": "npm run build && electron-builder --win dir"
+  },
+  "build": {
+    "appId": "com.quanganh296.tinhanky",
+    "productName": "TinhAnKy",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "dir"
+      ],
+      "icon": "build/icon.ico",
+      "executableName": "TinhAnKy",
+      "signAndEditExecutable": false
+    }
+  },
+  "dependencies": {
+    "lucide-react": "^1.47.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "electron": "^41.4.2",
+    "electron-builder": "^26.8.1",
+    "oxlint": "^1.94.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0"
+  }
+}

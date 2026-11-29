@@ -16,14 +16,18 @@ import { executeSinglePull, SINGLE_PULL_COST, TEN_PULL_COST } from '../engine/ga
 import {
   getDivineAscendCost,
   getLevelUpGoldCost,
+  getSkillUpgradeCost,
   getWeaponEnhanceGoldCost,
+  MAX_BASE_SKILL_LEVEL,
 } from '../engine/stats';
 import type {
   DungeonStage,
   GachaBanner,
   GameState,
+  OwnedCharacter,
   OwnedWeapon,
   PullRecord,
+  SkillSlotId,
   StoryChapter,
 } from '../types/game';
 
@@ -49,6 +53,9 @@ export function createInitialGameState(): GameState {
     breakthroughStones: 5,
     divineEssence: 0,
     weaponCrystals: 12,
+    skillScrolls: 0,
+    skillEssence: 0,
+    skillCodex: 0,
 
     characters: {
       quaterine: {
@@ -57,6 +64,9 @@ export function createInitialGameState(): GameState {
         breakthrough: 0, // Thường
         divineTier: 1,
         constellation: 0,
+        anhHonLevel: 0,
+        anhHonShards: 0,
+        skillLevels: { normal: 1, skill: 1, burst: 1 },
         weaponInstanceId: starterWeaponInstanceId,
       },
     },
@@ -125,6 +135,23 @@ export function createInitialGameState(): GameState {
   };
 }
 
+function normalizeOwnedCharacter(c: OwnedCharacter): OwnedCharacter {
+  const anhHonLevel = typeof c.anhHonLevel === 'number' ? c.anhHonLevel : (c.constellation ?? 0);
+  return {
+    ...c,
+    constellation: anhHonLevel,
+    anhHonLevel,
+    anhHonShards: typeof c.anhHonShards === 'number' ? c.anhHonShards : 0,
+    skillLevels: c.skillLevels
+      ? {
+          normal: c.skillLevels.normal ?? 1,
+          skill: c.skillLevels.skill ?? 1,
+          burst: c.skillLevels.burst ?? 1,
+        }
+      : { normal: 1, skill: 1, burst: 1 },
+  };
+}
+
 function parseSavedState(raw: string | null): GameState | null {
   if (!raw) return null;
   try {
@@ -132,7 +159,17 @@ function parseSavedState(raw: string | null): GameState | null {
     if (!parsed || !parsed.characters || !parsed.characters.quaterine) {
       return null;
     }
-    return parsed;
+    const normalizedChars: Record<string, OwnedCharacter> = {};
+    for (const [id, ch] of Object.entries(parsed.characters)) {
+      normalizedChars[id] = normalizeOwnedCharacter(ch);
+    }
+    return {
+      ...parsed,
+      skillScrolls: parsed.skillScrolls ?? 0,
+      skillEssence: parsed.skillEssence ?? 0,
+      skillCodex: parsed.skillCodex ?? 0,
+      characters: normalizedChars,
+    };
   } catch {
     return null;
   }
@@ -156,6 +193,10 @@ export interface DungeonRewardSummary {
   expBooks: number;
   stones: number;
   divineEssence: number;
+  skillScrolls: number;
+  skillEssence: number;
+  skillCodex: number;
+  quaterineShard?: number;
 }
 
 export function useGameState() {
@@ -164,6 +205,19 @@ export function useGameState() {
   const [toast, setToast] = useState<string | null>(null);
   const [storageConfig, setStorageConfig] = useState<DesktopStorageConfig | null>(null);
   const hydratedRef = useRef(!isDesktop);
+  const latestStateRef = useRef(state);
+  useEffect(() => {
+    latestStateRef.current = state;
+  }, [state]);
+
+  useEffect(() => {
+    if (!isDesktop || !window.desktopAPI?.onForceFlushSave) return;
+    return window.desktopAPI.onForceFlushSave(() => {
+      if (hydratedRef.current) {
+        window.desktopAPI?.writeSave(JSON.stringify(latestStateRef.current)).catch(() => {});
+      }
+    });
+  }, [isDesktop]);
 
   // Hydrate save file & storage config from Desktop App (Electron IPC -> User-selected folder, NEVER C:\!)
   useEffect(() => {
@@ -258,9 +312,12 @@ export function useGameState() {
     notify('Đã tạo lại hành trình mới cùng Quaterine 5★!');
   }, [notify]);
 
-  /** Complete Dungeon -> Grant Vàng + EXP + Đá Đột Phá + Lần Đầu Vượt Ải (Tinh Ấn!) */
+  /** Complete Dungeon -> Grant Vàng + EXP + Đá Đột Phá + Nguyên Liệu Kỹ Năng + Lần Đầu Vượt Ải (Tinh Ấn!) */
   const recordDungeonVictory = useCallback(
     (stage: DungeonStage, result: CombatResult): DungeonRewardSummary => {
+      const scrolls = stage.repeatSkillScrolls ?? 0;
+      const essence = stage.repeatSkillEssence ?? 0;
+      const codex = stage.repeatSkillCodex ?? 0;
       let summary: DungeonRewardSummary = {
         isFirstClear: false,
         tinhAn: 0,
@@ -268,6 +325,9 @@ export function useGameState() {
         expBooks: stage.repeatExpBooks,
         stones: stage.repeatBreakthroughStones,
         divineEssence: stage.repeatDivineEssence,
+        skillScrolls: scrolls,
+        skillEssence: essence,
+        skillCodex: codex,
       };
 
       setState((prev) => {
@@ -282,6 +342,9 @@ export function useGameState() {
           expBooks: stage.repeatExpBooks,
           stones: stage.repeatBreakthroughStones,
           divineEssence: stage.repeatDivineEssence,
+          skillScrolls: scrolls,
+          skillEssence: essence,
+          skillCodex: codex,
         };
 
         return {
@@ -291,6 +354,9 @@ export function useGameState() {
           expBooks: prev.expBooks + stage.repeatExpBooks,
           breakthroughStones: prev.breakthroughStones + stage.repeatBreakthroughStones,
           divineEssence: prev.divineEssence + stage.repeatDivineEssence,
+          skillScrolls: prev.skillScrolls + scrolls,
+          skillEssence: prev.skillEssence + essence,
+          skillCodex: prev.skillCodex + codex,
           weaponCrystals: prev.weaponCrystals + 2 + Math.floor(stage.rankIndex / 2),
           clearedDungeons: isFirst ? [...prev.clearedDungeons, stage.id] : prev.clearedDungeons,
           stats: {
@@ -315,24 +381,71 @@ export function useGameState() {
     []
   );
 
-  /** Complete Story Chapter -> Big Tinh Ấn & Vàng reward */
+  /** Complete Story Chapter -> Big Tinh Ấn & Vàng reward + Quaterine Ảnh Hồn */
   const recordStoryVictory = useCallback(
-    (chapter: StoryChapter, result: CombatResult): { isFirstClear: boolean; tinhAn: number; gold: number } => {
-      let out = { isFirstClear: false, tinhAn: 0, gold: chapter.battleStage.repeatGold };
+    (
+      chapter: StoryChapter,
+      result: CombatResult
+    ): {
+      isFirstClear: boolean;
+      tinhAn: number;
+      gold: number;
+      quaterineShard: number;
+      skillScrolls: number;
+      skillEssence: number;
+    } => {
+      let out = {
+        isFirstClear: false,
+        tinhAn: 0,
+        gold: chapter.battleStage.repeatGold,
+        quaterineShard: 0,
+        skillScrolls: chapter.battleStage.repeatSkillScrolls ?? 0,
+        skillEssence: chapter.battleStage.repeatSkillEssence ?? 0,
+      };
       setState((prev) => {
         const isFirst = !prev.clearedStories.includes(chapter.id);
         const tinhAnGain = isFirst ? chapter.rewardTinhAn : 0;
         const goldGain = isFirst ? chapter.rewardGold : chapter.battleStage.repeatGold;
         const booksGain = isFirst ? chapter.rewardExpBooks : chapter.battleStage.repeatExpBooks;
-        out = { isFirstClear: isFirst, tinhAn: tinhAnGain, gold: goldGain };
+        const scrollsGain = isFirst
+          ? (chapter.rewardSkillScrolls ?? 0)
+          : (chapter.battleStage.repeatSkillScrolls ?? 2);
+        const essenceGain = isFirst
+          ? (chapter.rewardSkillEssence ?? 0)
+          : (chapter.battleStage.repeatSkillEssence ?? 0);
+        const quatShardGain = isFirst && chapter.rewardQuaterineShard ? 1 : 0;
+
+        out = {
+          isFirstClear: isFirst,
+          tinhAn: tinhAnGain,
+          gold: goldGain,
+          quaterineShard: quatShardGain,
+          skillScrolls: scrollsGain,
+          skillEssence: essenceGain,
+        };
+
+        const nextChars = { ...prev.characters };
+        let extraTinhHuy = 0;
+        if (quatShardGain > 0 && nextChars.quaterine) {
+          const q = nextChars.quaterine;
+          if (q.anhHonLevel + q.anhHonShards < 6) {
+            nextChars.quaterine = { ...q, anhHonShards: q.anhHonShards + quatShardGain };
+          } else {
+            extraTinhHuy = 25;
+          }
+        }
 
         return {
           ...prev,
           tinhAn: prev.tinhAn + tinhAnGain,
           gold: prev.gold + goldGain,
+          tinhHuy: prev.tinhHuy + extraTinhHuy,
           expBooks: prev.expBooks + booksGain,
           breakthroughStones: prev.breakthroughStones + chapter.battleStage.repeatBreakthroughStones,
           divineEssence: prev.divineEssence + chapter.battleStage.repeatDivineEssence,
+          skillScrolls: prev.skillScrolls + scrollsGain,
+          skillEssence: prev.skillEssence + essenceGain,
+          characters: nextChars,
           clearedStories: isFirst ? [...prev.clearedStories, chapter.id] : prev.clearedStories,
           stats: {
             ...prev.stats,
@@ -393,10 +506,16 @@ export function useGameState() {
           if (rec.itemType === 'character') {
             const existing = nextChars[rec.itemId];
             if (existing) {
-              nextChars[rec.itemId] = {
-                ...existing,
-                constellation: Math.min(6, existing.constellation + 1),
-              };
+              // Giống Tinh Hồn trong HSR: roll trùng nhận 1 Mảnh Ảnh Hồn để nâng cấp (tối đa 6 tầng)
+              if (existing.anhHonLevel + existing.anhHonShards < 6) {
+                nextChars[rec.itemId] = {
+                  ...existing,
+                  anhHonShards: existing.anhHonShards + 1,
+                };
+              } else {
+                // Đã đủ 6 Ảnh Hồn: chuyển thành Tinh Huy bù thêm
+                gainedTinhHuy += rec.rarity === 5 ? 25 : 8;
+              }
             } else {
               nextChars[rec.itemId] = {
                 templateId: rec.itemId,
@@ -404,6 +523,9 @@ export function useGameState() {
                 breakthrough: 0,
                 divineTier: 1,
                 constellation: 0,
+                anhHonLevel: 0,
+                anhHonShards: 0,
+                skillLevels: { normal: 1, skill: 1, burst: 1 },
                 weaponInstanceId: null,
               };
               // Auto-fill party if fewer than 4 slots filled!
@@ -561,6 +683,148 @@ export function useGameState() {
         notify('✦ SIÊU VIỆT THÀNH THẦN! Nhân vật đã bước vào Cấp Độ THẦN MINH!');
       } else {
         notify(`Đột phá thành công lên bậc ${nextBt.name} (Giới hạn Lv.${nextBt.maxLevel})!`);
+      }
+    },
+    [state, notify]
+  );
+
+  /** Kích hoạt Ảnh Hồn (1 -> 6) giống Tinh Hồn trong HSR */
+  const activateAnhHon = useCallback(
+    (charId: string, tier: number) => {
+      const char = state.characters[charId];
+      if (!char) return;
+      if (char.anhHonLevel >= 6) {
+        notify('Nhân vật đã kích hoạt tối đa 6/6 Ảnh Hồn!');
+        return;
+      }
+      const nextTier = char.anhHonLevel + 1;
+      if (tier !== nextTier) {
+        notify(`Hãy kích hoạt Ảnh Hồn ${nextTier} trước theo đúng thứ tự!`);
+        return;
+      }
+      if (char.anhHonShards < 1) {
+        notify('Cần 1 Mảnh Ảnh Hồn của nhân vật này (nhận khi roll trùng trong Cầu Nguyện hoặc Cốt Truyện Quaterine)!');
+        return;
+      }
+
+      audio.playBreakthrough();
+      setState((prev) => {
+        const cur = prev.characters[charId];
+        if (!cur || cur.anhHonShards < 1 || cur.anhHonLevel >= 6) return prev;
+        return {
+          ...prev,
+          characters: {
+            ...prev.characters,
+            [charId]: {
+              ...cur,
+              anhHonLevel: nextTier,
+              constellation: nextTier,
+              anhHonShards: cur.anhHonShards - 1,
+            },
+          },
+          stats: {
+            ...prev.stats,
+            dailyUpgrades: prev.stats.dailyUpgrades + 1,
+            weeklyUpgrades: prev.stats.weeklyUpgrades + 1,
+          },
+        };
+      });
+      notify(`✦ Kích hoạt thành công Ảnh Hồn ${nextTier} / 6!`);
+    },
+    [state, notify]
+  );
+
+  /** Nâng Cấp Kỹ Năng Nhân Vật (Đánh Thường / Kỹ Năng [E] / Nộ [Q]) bằng Nguyên Liệu Farm */
+  const upgradeSkill = useCallback(
+    (charId: string, slot: SkillSlotId) => {
+      const char = state.characters[charId];
+      if (!char) return;
+      const curLv = char.skillLevels?.[slot] ?? 1;
+      if (curLv >= MAX_BASE_SKILL_LEVEL) {
+        notify(`Kỹ năng đã đạt cấp tối đa Lv.${MAX_BASE_SKILL_LEVEL}!`);
+        return;
+      }
+      const cost = getSkillUpgradeCost(curLv);
+      if (char.breakthrough < cost.requiredBreakthrough) {
+        const reqBt = CHARACTER_BREAKTHROUGHS[cost.requiredBreakthrough];
+        notify(`Cần Đột Phá nhân vật lên bậc ${reqBt.name} để nâng kỹ năng tiếp!`);
+        return;
+      }
+      if (state.gold < cost.gold) {
+        notify(`Cần ${cost.gold.toLocaleString()} Vàng để nâng cấp kỹ năng!`);
+        return;
+      }
+      if (
+        state.skillScrolls < cost.scrolls ||
+        state.skillEssence < cost.essence ||
+        state.skillCodex < cost.codex
+      ) {
+        notify('Không đủ nguyên liệu kỹ năng! Hãy farm tại Phó Bản "Đài Cổ Thư Chiến Kỹ".');
+        return;
+      }
+
+      audio.playLevelUp();
+      setState((prev) => {
+        const cur = prev.characters[charId];
+        if (!cur) return prev;
+        const lv = cur.skillLevels?.[slot] ?? 1;
+        return {
+          ...prev,
+          gold: prev.gold - cost.gold,
+          skillScrolls: prev.skillScrolls - cost.scrolls,
+          skillEssence: prev.skillEssence - cost.essence,
+          skillCodex: prev.skillCodex - cost.codex,
+          characters: {
+            ...prev.characters,
+            [charId]: {
+              ...cur,
+              skillLevels: {
+                ...(cur.skillLevels ?? { normal: 1, skill: 1, burst: 1 }),
+                [slot]: lv + 1,
+              },
+            },
+          },
+          stats: {
+            ...prev.stats,
+            dailyUpgrades: prev.stats.dailyUpgrades + 1,
+            weeklyUpgrades: prev.stats.weeklyUpgrades + 1,
+          },
+        };
+      });
+      notify(`Nâng cấp kỹ năng lên Lv.${curLv + 1}!`);
+    },
+    [state, notify]
+  );
+
+  /** Ghép Nguyên Liệu Kỹ Năng (3 bậc thấp -> 1 bậc cao) */
+  const craftSkillMaterial = useCallback(
+    (target: 'essence' | 'codex') => {
+      if (target === 'essence') {
+        if (state.skillScrolls < 3 || state.gold < 400) {
+          notify('Cần 3 Cuộn Bí Kíp & 400 Vàng để ghép 1 Ấn Ký Tinh Hoa!');
+          return;
+        }
+        audio.playClick();
+        setState((prev) => ({
+          ...prev,
+          gold: prev.gold - 400,
+          skillScrolls: prev.skillScrolls - 3,
+          skillEssence: prev.skillEssence + 1,
+        }));
+        notify('Ghép thành công +1 Ấn Ký Tinh Hoa!');
+      } else {
+        if (state.skillEssence < 3 || state.gold < 1200) {
+          notify('Cần 3 Ấn Ký Tinh Hoa & 1.200 Vàng để ghép 1 Thánh Thư Vĩnh Hằng!');
+          return;
+        }
+        audio.playClick();
+        setState((prev) => ({
+          ...prev,
+          gold: prev.gold - 1200,
+          skillEssence: prev.skillEssence - 3,
+          skillCodex: prev.skillCodex + 1,
+        }));
+        notify('Ghép thành công +1 Thánh Thư Vĩnh Hằng!');
       }
     },
     [state, notify]
@@ -972,6 +1236,9 @@ export function useGameState() {
     performGachaPull,
     levelUpCharacter,
     breakthroughCharacter,
+    activateAnhHon,
+    upgradeSkill,
+    craftSkillMaterial,
     ascendDivineTier,
     togglePartyMember,
     equipWeapon,

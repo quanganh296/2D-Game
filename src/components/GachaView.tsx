@@ -471,7 +471,7 @@ export const GachaView: React.FC<Props> = ({ state, onPull }) => {
                     </div>
                     <div style={{ fontSize: 10, color: '#facc15', marginTop: 4 }}>
                       {!rec.isNew && rec.itemType === 'character'
-                        ? '+1 Mệnh Tinh • '
+                        ? '+1 Mảnh Ảnh Hồn • '
                         : ''}
                       +{rec.stardustGained} Tinh Huy
                     </div>
@@ -562,7 +562,7 @@ export const GachaView: React.FC<Props> = ({ state, onPull }) => {
               <li><strong>Cơ chế 50/50</strong>: Khi nhận 5★ ở Banner Giới Hạn có 50% nhận nhân vật UP. Nếu lệch rate, nhân vật 5★ tiếp theo <strong>100% chắc chắn là nhân vật Banner</strong>!</li>
               <li><strong>5★ Vũ khí</strong>: Bảo hiểm chắc chắn tại lượt 80 (Soft Pity từ lượt 63).</li>
               <li><strong>4★ Bảo hiểm</strong>: Mỗi 10 lượt chắc chắn tối thiểu 1 vật phẩm 4★ trở lên.</li>
-              <li>Trùng nhân vật sẽ nâng cấp <strong>Mệnh Tinh (C1–C6)</strong> tăng +12% toàn bộ chỉ số mỗi tầng và tặng thêm Tinh Huy!</li>
+              <li>Trùng nhân vật sẽ nhận <strong>+1 Mảnh Ảnh Hồn (tối đa 6 Ảnh Hồn/nhân vật, giống Tinh Hồn trong HSR)</strong> để kích hoạt buff mạnh mẽ trong mục Ảnh Hồn, kèm Tinh Huy!</li>
             </ul>
           </div>
         </div>

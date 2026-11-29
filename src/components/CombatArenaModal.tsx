@@ -29,6 +29,10 @@ interface CombatRewardDisplay {
   expBooks?: number;
   stones?: number;
   divineEssence?: number;
+  skillScrolls?: number;
+  skillEssence?: number;
+  skillCodex?: number;
+  quaterineShard?: number;
 }
 
 interface Props {
@@ -389,6 +393,26 @@ export const CombatArenaModal: React.FC<Props> = ({
                       {reward.divineEssence ? (
                         <span className="badge-pill" style={{ color: '#f472b6', borderColor: '#db2777' }}>
                           +{reward.divineEssence} Thần Tinh
+                        </span>
+                      ) : null}
+                      {reward.skillScrolls ? (
+                        <span className="badge-pill" style={{ color: '#4ade80', borderColor: '#16a34a' }}>
+                          +{reward.skillScrolls} Cuộn Bí Kíp
+                        </span>
+                      ) : null}
+                      {reward.skillEssence ? (
+                        <span className="badge-pill" style={{ color: '#38bdf8', borderColor: '#0284c7' }}>
+                          +{reward.skillEssence} Tinh Hoa KN
+                        </span>
+                      ) : null}
+                      {reward.skillCodex ? (
+                        <span className="badge-pill" style={{ color: '#fde047', borderColor: '#ca8a04' }}>
+                          +{reward.skillCodex} Thánh Thư
+                        </span>
+                      ) : null}
+                      {reward.quaterineShard ? (
+                        <span className="badge-pill" style={{ color: '#fef08a', borderColor: '#facc15', background: 'rgba(234,179,8,0.2)' }}>
+                          ✦ +{reward.quaterineShard} Mảnh Ảnh Hồn · Quaterine!
                         </span>
                       ) : null}
                     </div>

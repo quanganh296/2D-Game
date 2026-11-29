@@ -12,5 +12,9 @@ contextBridge.exposeInMainWorld('desktopAPI', {
   readSave: () => ipcRenderer.invoke('save:read'),
   writeSave: (jsonText) => ipcRenderer.invoke('save:write', jsonText),
   deleteSave: () => ipcRenderer.invoke('save:delete'),
+  onForceFlushSave: (callback) => {
+    const listener = () => callback();
+    ipcRenderer.on('app:forceFlushSave', listener);
+    return () => ipcRenderer.removeListener('app:forceFlushSave', listener);
+  },
 });
-

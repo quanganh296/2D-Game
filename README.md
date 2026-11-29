@@ -5,8 +5,8 @@
 ## 📦 Tải App trực tiếp từ GitHub Releases
 
 Vào mục **[Releases](https://github.com/quanganh296/2D-Game/releases)** và tải phiên bản mới nhất:
-1. **`TinhAnKy-v1.0.0-Windows-x64-PortableFolder.zip`** *(Khuyên dùng — hoàn toàn không ghi vào ổ C)*: Giải nén vào `D:\TestGame` (hoặc bất kỳ thư mục nào) rồi mở `TinhAnKy.exe`.
-2. **`TinhAnKy-Setup-v1.0.0-Windows-x64.exe`**: Bộ cài đặt Windows cho phép tự chọn thư mục cài đặt và tạo shortcut Desktop.
+1. **`TinhAnKy-v1.1.0-Windows-x64-PortableFolder.zip`** *(Khuyên dùng — hoàn toàn không ghi vào ổ C)*: Giải nén vào `D:\TestGame` (hoặc bất kỳ thư mục nào) rồi mở `TinhAnKy.exe`.
+2. **`TinhAnKy-Setup-v1.1.0-Windows-x64.exe`**: Bộ cài đặt Windows cho phép tự chọn thư mục cài đặt và tạo shortcut Desktop.
 
 > Khi mở game lần đầu, hộp thoại **Chọn thư mục lưu dữ liệu & file phát sinh** sẽ hiện lên với đường dẫn **mặc định là thư mục chứa game** (`<Nơi chứa game>\GameData`). Toàn bộ file save và cache runtime sẽ lưu trọn tại thư mục bạn chọn.
 
@@ -25,6 +25,11 @@ Vào mục **[Releases](https://github.com/quanganh296/2D-Game/releases)** và t
   - `Năng → Thường → Dị Tính → Tinh Anh → Chỉ Huy → Thủ Lĩnh → Tướng Lĩnh → Tướng Quân → Quân Chủ → Quân Vương → Huyền Thoại → Thánh → Đế → Thần`.
 - **12 Bậc Đột Phá Nhân Vật & Cấp Độ (`1 → 250 → 500 → Thần Minh`):**
   - `Thường → Hiếm → Tinh Anh → Quân Chủ → Thủ Hộ → Đế Quân → Thánh Nhân → Vương Quyền` (Lv.1–250) → **Huyền Thoại** (mở khóa giới hạn **Lv.500**) → `Thánh → Đế` → **Thần** (xóa bỏ cấp độ phàm nhân, bước vào **Cấp Độ Thần Minh**).
+- **Hệ thống Kỹ Năng & Ảnh Hồn (kiểu Tinh Hồn HSR):**
+  - Nâng cấp 3 kỹ năng riêng của từng nhân vật (**Đánh Thường, Kỹ Năng [E], Kỹ Năng Nộ [Q]**) bằng Vàng & nguyên liệu farm từ Phó Bản (**Cuộn Bí Kíp, Ấn Ký Tinh Hoa, Thánh Thư Vĩnh Hằng**).
+  - Mỗi nhân vật có **6 Ảnh Hồn** riêng biệt (mới roll ra chưa có Ảnh Hồn); bấm vào từng ô Ảnh Hồn để xem chi tiết buff và kích hoạt bằng Mảnh Ảnh Hồn.
+- **Tự Động Kiểm Tra & Cưỡng Chế Cập Nhật:**
+  - Khi có phiên bản Release mới deploy trên GitHub, ứng dụng tự động lưu game, cưỡng chế đóng bản cũ và bật cửa sổ yêu cầu tải/cài đặt phiên bản mới nhất mới có thể tiếp tục chơi.
 - **Lưu trữ thông minh, không ghi dữ liệu vào ổ C:**
   - Khi mở game lần đầu, người chơi được **chọn đường dẫn lưu toàn bộ file & thư mục phát sinh** của game (**mặc định ngay tại thư mục chứa game**: `<Nơi chứa game>\GameData`).
   - Toàn bộ `save.json`, bản sao lưu và bộ nhớ đệm runtime của Electron đều được chuyển hướng vào thư mục đã chọn, không đụng tới ổ `C:\`.

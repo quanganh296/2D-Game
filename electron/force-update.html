@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cập Nhật Bắt Buộc — TINH ẤN KÝ</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        background: radial-gradient(circle at 30% 10%, #2a183b 0%, #090c1a 60%, #050712 100%);
+        color: #f1f5f9;
+        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+      .card {
+        width: 100%;
+        max-width: 660px;
+        background: linear-gradient(180deg, rgba(24, 29, 58, 0.98) 0%, rgba(12, 16, 36, 0.99) 100%);
+        border: 2px solid #facc15;
+        border-radius: 8px;
+        padding: 22px;
+        box-shadow: 0 0 36px rgba(250, 204, 21, 0.22), 0 14px 40px rgba(0,0,0,0.7);
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .alert-top {
+        background: rgba(239, 68, 68, 0.16);
+        border: 1.5px solid #fb7185;
+        color: #fecaca;
+        padding: 10px 12px;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.5;
+      }
+      h1 {
+        font-size: 22px;
+        color: #fde047;
+        letter-spacing: 0.4px;
+      }
+      .ver-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+      }
+      .badge {
+        padding: 4px 10px;
+        border-radius: 4px;
+        font-size: 12.5px;
+        font-weight: 700;
+        border: 1px solid rgba(255,255,255,0.2);
+      }
+      .badge-old { background: rgba(148,163,184,0.16); color: #cbd5e1; }
+      .badge-new { background: rgba(56,189,248,0.2); color: #7dd3fc; border-color: #38bdf8; }
+      .notes {
+        background: rgba(7, 10, 22, 0.85);
+        border: 1px solid #2e3b6e;
+        border-radius: 6px;
+        padding: 12px;
+        max-height: 185px;
+        overflow-y: auto;
+        font-size: 12.5px;
+        line-height: 1.55;
+        color: #cbd5e1;
+        white-space: pre-wrap;
+      }
+      .path-info {
+        font-size: 11.5px;
+        color: #86efac;
+        background: rgba(34, 197, 94, 0.12);
+        border: 1px solid #16a34a;
+        border-radius: 5px;
+        padding: 7px 10px;
+      }
+      .progress-wrap {
+        display: none;
+        flex-direction: column;
+        gap: 6px;
+        background: rgba(8, 12, 26, 0.9);
+        border: 1px solid #38bdf8;
+        border-radius: 6px;
+        padding: 10px;
+      }
+      .track {
+        width: 100%;
+        height: 10px;
+        background: #0b1024;
+        border-radius: 4px;
+        overflow: hidden;
+        border: 1px solid #283563;
+      }
+      .fill {
+        width: 0%;
+        height: 100%;
+        background: linear-gradient(90deg, #38bdf8, #facc15);
+        transition: width 0.15s ease;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 2px;
+      }
+      button {
+        padding: 10px 15px;
+        border-radius: 5px;
+        border: 2px solid #3b4b87;
+        background: linear-gradient(180deg, #24305e 0%, #192247 100%);
+        color: #f8fafc;
+        font-weight: 700;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      button:hover:not(:disabled) { filter: brightness(1.16); }
+      button:disabled { opacity: 0.5; cursor: not-allowed; }
+      .btn-gold {
+        background: linear-gradient(180deg, #eab308 0%, #b45309 100%);
+        border-color: #fef08a;
+        color: #1c1003;
+      }
+      .btn-cyan {
+        background: linear-gradient(180deg, #0ea5e9 0%, #1d4ed8 100%);
+        border-color: #7dd3fc;
+      }
+      .btn-danger {
+        background: linear-gradient(180deg, #ef4444 0%, #991b1b 100%);
+        border-color: #fecaca;
+        margin-left: auto;
+      }
+      .error-box {
+        display: none;
+        font-size: 12px;
+        color: #fecaca;
+        background: rgba(220,38,38,0.18);
+        border: 1px solid #ef4444;
+        border-radius: 5px;
+        padding: 8px 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="alert-top">
+        ⚠ PHIÊN BẢN GAME MỚI ĐÃ ĐƯỢC PHÁT HÀNH TRÊN GITHUB!<br />
+        Trò chơi cũ đã bị cưỡng chế đóng tự động (toàn bộ dữ liệu save của bạn đã được lưu an toàn). Vui lòng cập nhật lên bản mới nhất để tiếp tục chơi.
+      </div>
+
+      <h1>✦ YÊU CẦU CẬP NHẬT TINH ẤN KÝ</h1>
+
+      <div class="ver-row">
+        <span class="badge badge-old" id="curVer">Bản hiện tại: v...</span>
+        <span style="color: #facc15; font-weight: 800;">→</span>
+        <span class="badge badge-new" id="newVer">Bản mới nhất: v...</span>
+        <span class="badge badge-old" id="pubDate"></span>
+      </div>
+
+      <div class="notes" id="releaseNotes">Đang tải thông tin bản cập nhật...</div>
+
+      <div class="path-info" id="saveDirInfo">
+        ✓ Thư mục tải bản cập nhật (không ghi vào ổ C): ...
+      </div>
+
+      <div class="progress-wrap" id="progressWrap">
+        <div style="display:flex; justify-content:space-between; font-size:12px; color:#e0f2fe;">
+          <span id="progressLabel">Đang tải bản cập nhật...</span>
+          <span id="progressPct">0%</span>
+        </div>
+        <div class="track"><div class="fill" id="progressFill"></div></div>
+      </div>
+
+      <div class="error-box" id="errorBox"></div>
+
+      <div class="actions">
+        <button class="btn-gold" id="btnExe">⬇ Tải & Cài Bản Mới (.exe)</button>
+        <button class="btn-cyan" id="btnZip">⬇ Tải Bản ZIP Chạy Ngay</button>
+        <button id="btnWeb">🌐 Mở GitHub Release</button>
+        <button class="btn-danger" id="btnQuit">Thoát Game</button>
+      </div>
+    </div>
+
+    <script>
+      const curVerEl = document.getElementById('curVer');
+      const newVerEl = document.getElementById('newVer');
+      const pubDateEl = document.getElementById('pubDate');
+      const notesEl = document.getElementById('releaseNotes');
+      const saveDirEl = document.getElementById('saveDirInfo');
+      const progressWrap = document.getElementById('progressWrap');
+      const progressLabel = document.getElementById('progressLabel');
+      const progressPct = document.getElementById('progressPct');
+      const progressFill = document.getElementById('progressFill');
+      const errorBox = document.getElementById('errorBox');
+      const btnExe = document.getElementById('btnExe');
+      const btnZip = document.getElementById('btnZip');
+      const btnWeb = document.getElementById('btnWeb');
+      const btnQuit = document.getElementById('btnQuit');
+
+      let info = null;
+      let downloadedPath = null;
+      let downloadedKind = null;
+
+      window.updateAPI.getUpdateInfo().then((data) => {
+        info = data;
+        curVerEl.textContent = 'Bản hiện tại: v' + data.currentVersion;
+        newVerEl.textContent = 'Bản mới nhất: ' + data.tagName;
+        pubDateEl.textContent = data.publishedAt ? new Date(data.publishedAt).toLocaleString('vi-VN') : '';
+        notesEl.textContent = data.notes || 'Phiên bản mới đã sẵn sàng trên GitHub Releases.';
+        saveDirEl.textContent = '✓ Thư mục tải bản cập nhật (không ghi vào ổ C): ' + data.updatesDir;
+        if (!data.exeAsset) btnExe.style.display = 'none';
+        if (!data.zipAsset) btnZip.style.display = 'none';
+      });
+
+      window.updateAPI.onProgress((p) => {
+        progressWrap.style.display = 'flex';
+        const pct = p.total > 0 ? Math.min(100, Math.round((p.received / p.total) * 100)) : 0;
+        const mbRec = (p.received / (1024 * 1024)).toFixed(1);
+        const mbTot = p.total > 0 ? (p.total / (1024 * 1024)).toFixed(1) : '?';
+        progressLabel.textContent = 'Đang tải ' + p.fileName + ' (' + mbRec + ' / ' + mbTot + ' MB)';
+        progressPct.textContent = pct + '%';
+        progressFill.style.width = pct + '%';
+      });
+
+      async function handleDownload(kind) {
+        errorBox.style.display = 'none';
+        if (downloadedPath && downloadedKind === kind) {
+          if (kind === 'exe') {
+            await window.updateAPI.launchInstaller(downloadedPath);
+          } else {
+            await window.updateAPI.showInFolder(downloadedPath);
+          }
+          return;
+        }
+
+        btnExe.disabled = true;
+        btnZip.disabled = true;
+        progressWrap.style.display = 'flex';
+        progressLabel.textContent = 'Đang kết nối GitHub để tải...';
+        progressPct.textContent = '0%';
+        progressFill.style.width = '0%';
+
+        try {
+          const res = await window.updateAPI.downloadAsset(kind);
+          if (!res.ok) {
+            throw new Error(res.error || 'Tải xuống thất bại.');
+          }
+          downloadedPath = res.filePath;
+          downloadedKind = kind;
+          progressLabel.textContent = '✓ Đã tải xong: ' + res.filePath;
+          progressPct.textContent = '100%';
+          progressFill.style.width = '100%';
+          if (kind === 'exe') {
+            btnExe.textContent = '🚀 Chạy Bộ Cài Đặt Ngay';
+          } else {
+            btnZip.textContent = '📂 Mở File ZIP Để Giải Nén';
+          }
+        } catch (err) {
+          errorBox.style.display = 'block';
+          errorBox.textContent = 'Lỗi tải xuống: ' + (err && err.message ? err.message : String(err)) + ' — Bạn có thể bấm "Mở GitHub Release" để tải trực tiếp.';
+        } finally {
+          btnExe.disabled = false;
+          btnZip.disabled = false;
+        }
+      }
+
+      btnExe.addEventListener('click', () => handleDownload('exe'));
+      btnZip.addEventListener('click', () => handleDownload('zip'));
+      btnWeb.addEventListener('click', () => window.updateAPI.openReleasePage());
+      btnQuit.addEventListener('click', () => window.updateAPI.quitApp());
+    </script>
+  </body>
+</html>
+

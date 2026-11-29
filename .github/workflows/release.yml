@@ -69,6 +69,8 @@ jobs:
             - **11 Nguyên Tố** (9 nguyên tố + **Ánh Sáng, Bóng Tối**) & phản ứng nguyên tố trong chiến đấu 2D Pixel thời gian thực.
             - **12 Vai Trò & 12 Loại Vũ Khí** (24 nhân vật, 36 vũ khí).
             - **14 Cấp Bậc Quái** (`Năng` → `Thần`) & **12 Bậc Đột Phá Nhân Vật** (Cấp `1 → 250` → mở khóa `500` tại **Huyền Thoại** → **Cấp Độ Thần Minh** tại bậc **Thần**).
+            - **Hệ thống Kỹ Năng & 6 Ảnh Hồn (kiểu Tinh Hồn HSR):** Nâng cấp kỹ năng bằng Vàng & nguyên liệu farm (*Cuộn Bí Kíp, Ấn Ký Tinh Hoa, Thánh Thư Vĩnh Hằng*), bấm vào từng ô Ảnh Hồn để xem buff & kích hoạt.
+            - **Cưỡng chế cập nhật tự động:** Khi có bản Release mới trên GitHub, app tự lưu tiến trình, đóng bản cũ và mở cửa sổ yêu cầu cập nhật bản mới nhất.
           files: |
             release/TinhAnKy-*.zip
             release/TinhAnKy-Setup-*.exe

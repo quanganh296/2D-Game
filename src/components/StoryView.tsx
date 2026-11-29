@@ -12,7 +12,14 @@ interface Props {
   onStoryVictory: (
     chapter: StoryChapter,
     res: CombatResult
-  ) => { isFirstClear: boolean; tinhAn: number; gold: number };
+  ) => {
+    isFirstClear: boolean;
+    tinhAn: number;
+    gold: number;
+    quaterineShard: number;
+    skillScrolls: number;
+    skillEssence: number;
+  };
 }
 
 export const StoryView: React.FC<Props> = ({ state, onStoryVictory }) => {
@@ -111,6 +118,16 @@ export const StoryView: React.FC<Props> = ({ state, onStoryVictory }) => {
                 <span className="badge-pill" style={{ color: '#4ade80' }}>
                   +{ch.rewardExpBooks} Sách EXP
                 </span>
+                {ch.rewardQuaterineShard && (
+                  <span className="badge-pill" style={{ color: '#fef08a', borderColor: '#eab308' }}>
+                    ✦ +1 Ảnh Hồn · Quaterine
+                  </span>
+                )}
+                {(ch.rewardSkillScrolls ?? 0) > 0 && (
+                  <span className="badge-pill" style={{ color: '#86efac' }}>
+                    +{ch.rewardSkillScrolls} Cuộn Bí Kíp
+                  </span>
+                )}
                 <span className="badge-pill" style={{ color: '#94a3b8' }}>
                   Đề xuất Lv.{ch.battleStage.recommendedLevel}
                 </span>
@@ -246,6 +263,9 @@ export const StoryView: React.FC<Props> = ({ state, onStoryVictory }) => {
                 : battleChapter.battleStage.repeatExpBooks,
               stones: battleChapter.battleStage.repeatBreakthroughStones,
               divineEssence: battleChapter.battleStage.repeatDivineEssence,
+              skillScrolls: rew.skillScrolls,
+              skillEssence: rew.skillEssence,
+              quaterineShard: rew.quaterineShard,
             };
           }}
           onClose={() => setBattleChapter(null)}

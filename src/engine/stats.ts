@@ -1,3 +1,5 @@
+import { computeAggregatedAnhHon } from '../data/anhHon';
+import type { AggregatedAnhHonBonuses } from '../data/anhHon';
 import { CHARACTERS } from '../data/characters';
 import { CHARACTER_BREAKTHROUGHS } from '../data/ranks';
 import { PILLAR_SYNERGIES, ROLES } from '../data/roles';
@@ -5,6 +7,7 @@ import { WEAPONS } from '../data/weapons';
 import type {
   OwnedCharacter,
   OwnedWeapon,
+  SkillLevels,
   TacticalPillar,
 } from '../types/game';
 
@@ -18,6 +21,71 @@ export interface ComputedHeroStats {
   speed: number;
   powerScore: number;
   weaponAtk: number;
+  anhHonBonuses: AggregatedAnhHonBonuses;
+  effectiveSkills: SkillLevels;
+}
+
+export const MAX_BASE_SKILL_LEVEL = 10;
+
+export interface SkillUpgradeCost {
+  gold: number;
+  scrolls: number;
+  essence: number;
+  codex: number;
+  requiredBreakthrough: number;
+}
+
+export function getSkillUpgradeCost(currentBaseLv: number): SkillUpgradeCost {
+  const lv = Math.max(1, currentBaseLv);
+  if (lv <= 3) {
+    return {
+      gold: 400 * lv,
+      scrolls: 2 * lv,
+      essence: 0,
+      codex: 0,
+      requiredBreakthrough: 0, // Thường+
+    };
+  }
+  if (lv <= 6) {
+    return {
+      gold: 1600 * (lv - 2),
+      scrolls: 3,
+      essence: 2 * (lv - 3),
+      codex: 0,
+      requiredBreakthrough: 1, // Hiếm+
+    };
+  }
+  if (lv <= 8) {
+    return {
+      gold: 6500 * (lv - 5),
+      scrolls: 0,
+      essence: 4 + (lv - 7) * 2,
+      codex: lv - 6,
+      requiredBreakthrough: 3, // Quân Chủ+
+    };
+  }
+  // Lv.9 -> Lv.10
+  return {
+    gold: 24000,
+    scrolls: 0,
+    essence: 6,
+    codex: 4,
+    requiredBreakthrough: 5, // Đế Quân+
+  };
+}
+
+export function getEffectiveSkillLevels(owned: OwnedCharacter): SkillLevels {
+  const base = owned.skillLevels ?? { normal: 1, skill: 1, burst: 1 };
+  const bonuses = computeAggregatedAnhHon(owned.templateId, owned.anhHonLevel ?? 0);
+  return {
+    normal: base.normal + bonuses.normalLvBonus,
+    skill: base.skill + bonuses.skillLvBonus,
+    burst: base.burst + bonuses.burstLvBonus,
+  };
+}
+
+export function getSkillMultiplierScale(effectiveLv: number): number {
+  return 1 + Math.max(0, effectiveLv - 1) * 0.12;
 }
 
 export function getWeaponAtkAtLevel(weaponId: string, level: number, refinement: number): number {
@@ -59,14 +127,16 @@ export function computeHeroStats(
   const tpl = CHARACTERS[owned.templateId];
   const role = ROLES[tpl.role];
   const bt = CHARACTER_BREAKTHROUGHS[owned.breakthrough] ?? CHARACTER_BREAKTHROUGHS[0];
+  const anhHonLv = owned.anhHonLevel ?? owned.constellation ?? 0;
+  const anhHonBonuses = computeAggregatedAnhHon(owned.templateId, anhHonLv);
+  const effectiveSkills = getEffectiveSkillLevels(owned);
 
   // Level scaling: smooth from 1 -> 250 -> 500, and huge divine boost at Thần Minh!
   const effectiveLevel = bt.isDivine ? 500 : owned.level;
   const levelFactor = 1 + (effectiveLevel - 1) * 0.055;
   const divineMult = bt.isDivine ? 1 + (owned.divineTier - 1) * 0.32 : 1;
-  const constellationMult = 1 + owned.constellation * 0.12;
 
-  const totalScale = levelFactor * bt.statMultiplier * divineMult * constellationMult;
+  const totalScale = levelFactor * bt.statMultiplier * divineMult;
 
   let weaponAtk = 0;
   let wHpPct = 0;
@@ -97,19 +167,34 @@ export function computeHeroStats(
   const synCrit = partySynergies.includes('dps') ? 0.08 : 0;
   const synEm = partySynergies.includes('arcane') ? 0.25 : 0;
 
-  const maxHp = Math.round(tpl.baseHp * totalScale * (1 + role.bonusHpPct + wHpPct + synHp));
+  const maxHp = Math.round(
+    tpl.baseHp * totalScale * (1 + role.bonusHpPct + wHpPct + synHp + anhHonBonuses.hpPct)
+  );
   const atk = Math.round(
     (tpl.baseAtk * totalScale + weaponAtk * bt.statMultiplier * 0.9) *
-      (1 + role.bonusAtkPct + wAtkPct + synAtk)
+      (1 + role.bonusAtkPct + wAtkPct + synAtk + anhHonBonuses.atkPct)
   );
-  const def = Math.round(tpl.baseDef * totalScale * (1 + role.bonusDefPct + wDefPct + synDef));
-  const critRate = Math.min(0.95, tpl.baseCritRate + role.bonusCritRate + wCritRate + synCrit);
-  const critDmg = tpl.baseCritDmg + wCritDmg + owned.constellation * 0.06;
-  const elemMastery = Math.round((wElemMastery + synEm) * 100);
+  const def = Math.round(
+    tpl.baseDef * totalScale * (1 + role.bonusDefPct + wDefPct + synDef + anhHonBonuses.defPct)
+  );
+  const critRate = Math.min(
+    0.95,
+    tpl.baseCritRate + role.bonusCritRate + wCritRate + synCrit + anhHonBonuses.critRate
+  );
+  const critDmg = tpl.baseCritDmg + wCritDmg + anhHonBonuses.critDmg;
+  const elemMastery = Math.round((wElemMastery + synEm) * 100) + anhHonBonuses.elemMastery;
   const speed = tpl.baseSpeed;
 
+  const skillBonusPower =
+    (effectiveSkills.normal + effectiveSkills.skill + effectiveSkills.burst - 3) * 85;
   const powerScore = Math.round(
-    atk * 3.2 + maxHp * 0.35 + def * 1.8 + critRate * 900 + critDmg * 400 + elemMastery * 8
+    atk * 3.2 +
+      maxHp * 0.35 +
+      def * 1.8 +
+      critRate * 900 +
+      critDmg * 400 +
+      elemMastery * 8 +
+      skillBonusPower * bt.statMultiplier
   );
 
   return {
@@ -122,6 +207,8 @@ export function computeHeroStats(
     speed,
     powerScore,
     weaponAtk,
+    anhHonBonuses,
+    effectiveSkills,
   };
 }
 
@@ -142,14 +229,12 @@ export function getActivePartySynergies(partyIds: string[]): TacticalPillar[] {
 
   const active: TacticalPillar[] = [];
   (Object.keys(counts) as TacticalPillar[]).forEach((pillar) => {
-    // Activate pillar synergy when at least 1 hero in pillar (or 2+ for stacked roles — let's activate with 1+ or 2+? Let's activate at 2+ same pillar OR if all 4 distinct pillars -> activate all!)
     if (counts[pillar] >= 2) {
       active.push(pillar);
     }
   });
 
-  // Rainbow Team Bonus: 4 distinct roles/pillars grants Vanguard + DPS!
-  const distinctPillars = (Object.values(counts).filter((n) => n > 0)).length;
+  const distinctPillars = Object.values(counts).filter((n) => n > 0).length;
   if (distinctPillars >= 3 && active.length === 0) {
     active.push('vanguard', 'dps');
   }

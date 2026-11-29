@@ -28,6 +28,9 @@ export const DUNGEONS: DungeonStage[] = [
     repeatExpBooks: 4,
     repeatBreakthroughStones: 2,
     repeatDivineEssence: 0,
+    repeatSkillScrolls: 3,
+    repeatSkillEssence: 0,
+    repeatSkillCodex: 0,
     waves: [
       [
         { id: 'm1', name: 'Slime Nguyên Năng', rankIndex: 0, element: 'hydro', bodyType: 'slime', level: 1, primaryColor: '#38bdf8', accentColor: '#bae6fd' },
@@ -52,6 +55,9 @@ export const DUNGEONS: DungeonStage[] = [
     repeatExpBooks: 7,
     repeatBreakthroughStones: 3,
     repeatDivineEssence: 0,
+    repeatSkillScrolls: 4,
+    repeatSkillEssence: 0,
+    repeatSkillCodex: 0,
     waves: [
       [
         { id: 'm1', name: 'Goblin Trộm Vàng', rankIndex: 1, element: 'wood', bodyType: 'goblin', level: 8, primaryColor: '#22c55e', accentColor: '#facc15' },
@@ -77,6 +83,9 @@ export const DUNGEONS: DungeonStage[] = [
     repeatExpBooks: 12,
     repeatBreakthroughStones: 5,
     repeatDivineEssence: 0,
+    repeatSkillScrolls: 5,
+    repeatSkillEssence: 1,
+    repeatSkillCodex: 0,
     waves: [
       [
         { id: 'm1', name: 'Orc Độc Dị Tính', rankIndex: 2, element: 'dendro', bodyType: 'orc', level: 22, primaryColor: '#3f6212', accentColor: '#a3e635' },
@@ -101,6 +110,9 @@ export const DUNGEONS: DungeonStage[] = [
     repeatExpBooks: 18,
     repeatBreakthroughStones: 8,
     repeatDivineEssence: 0,
+    repeatSkillScrolls: 6,
+    repeatSkillEssence: 2,
+    repeatSkillCodex: 0,
     waves: [
       [
         { id: 'm1', name: 'Kỵ Sĩ Xương Tinh Anh', rankIndex: 3, element: 'metal', bodyType: 'skeleton', level: 42, primaryColor: '#cbd5e1', accentColor: '#38bdf8' },
@@ -125,6 +137,9 @@ export const DUNGEONS: DungeonStage[] = [
     repeatExpBooks: 26,
     repeatBreakthroughStones: 12,
     repeatDivineEssence: 0,
+    repeatSkillScrolls: 7,
+    repeatSkillEssence: 3,
+    repeatSkillCodex: 0,
     waves: [
       [
         { id: 'm1', name: 'Chiến Binh Dung Nham', rankIndex: 4, element: 'fire', bodyType: 'orc', level: 68, primaryColor: '#7f1d1d', accentColor: '#f97316' },
@@ -149,6 +164,9 @@ export const DUNGEONS: DungeonStage[] = [
     repeatExpBooks: 36,
     repeatBreakthroughStones: 18,
     repeatDivineEssence: 1,
+    repeatSkillScrolls: 8,
+    repeatSkillEssence: 4,
+    repeatSkillCodex: 1,
     waves: [
       [
         { id: 'm1', name: 'Rồng Non Hỏa Diễm', rankIndex: 5, element: 'fire', bodyType: 'wyvern', level: 100, primaryColor: '#dc2626', accentColor: '#fb923c' },
@@ -173,6 +191,9 @@ export const DUNGEONS: DungeonStage[] = [
     repeatExpBooks: 48,
     repeatBreakthroughStones: 26,
     repeatDivineEssence: 2,
+    repeatSkillScrolls: 8,
+    repeatSkillEssence: 6,
+    repeatSkillCodex: 1,
     waves: [
       [
         { id: 'm1', name: 'Kỵ Sĩ Băng Tuyết', rankIndex: 6, element: 'ice', bodyType: 'knight', level: 136, primaryColor: '#0e7490', accentColor: '#67e8f9' },
@@ -197,6 +218,9 @@ export const DUNGEONS: DungeonStage[] = [
     repeatExpBooks: 62,
     repeatBreakthroughStones: 36,
     repeatDivineEssence: 3,
+    repeatSkillScrolls: 10,
+    repeatSkillEssence: 8,
+    repeatSkillCodex: 2,
     waves: [
       [
         { id: 'm1', name: 'Long Kỵ Băng Giá', rankIndex: 7, element: 'ice', bodyType: 'wyvern', level: 172, primaryColor: '#0284c7', accentColor: '#67e8f9' },
@@ -221,6 +245,9 @@ export const DUNGEONS: DungeonStage[] = [
     repeatExpBooks: 80,
     repeatBreakthroughStones: 50,
     repeatDivineEssence: 5,
+    repeatSkillScrolls: 12,
+    repeatSkillEssence: 10,
+    repeatSkillCodex: 3,
     waves: [
       [
         { id: 'm1', name: 'Ác Ma Sấm Sét', rankIndex: 8, element: 'electro', bodyType: 'demon', level: 210, primaryColor: '#581c87', accentColor: '#c084fc' },
@@ -245,6 +272,9 @@ export const DUNGEONS: DungeonStage[] = [
     repeatExpBooks: 105,
     repeatBreakthroughStones: 68,
     repeatDivineEssence: 8,
+    repeatSkillScrolls: 14,
+    repeatSkillEssence: 12,
+    repeatSkillCodex: 5,
     waves: [
       [
         { id: 'm1', name: 'Hộ Vệ Ma Vương', rankIndex: 9, element: 'dark', bodyType: 'knight', level: 242, primaryColor: '#1e1b4b', accentColor: '#f43f5e' },
@@ -269,6 +299,9 @@ export const DUNGEONS: DungeonStage[] = [
     repeatExpBooks: 140,
     repeatBreakthroughStones: 90,
     repeatDivineEssence: 14,
+    repeatSkillScrolls: 16,
+    repeatSkillEssence: 15,
+    repeatSkillCodex: 8,
     waves: [
       [
         { id: 'm1', name: 'Tinh Hồn Hư Không', rankIndex: 10, element: 'dark', bodyType: 'mage', level: 300, primaryColor: '#312e81', accentColor: '#38bdf8' },
@@ -293,6 +326,9 @@ export const DUNGEONS: DungeonStage[] = [
     repeatExpBooks: 190,
     repeatBreakthroughStones: 120,
     repeatDivineEssence: 22,
+    repeatSkillScrolls: 18,
+    repeatSkillEssence: 18,
+    repeatSkillCodex: 11,
     waves: [
       [
         { id: 'm1', name: 'Thánh Vệ Quang Minh', rankIndex: 11, element: 'light', bodyType: 'seraph', level: 380, primaryColor: '#eab308', accentColor: '#fef08a' },
@@ -317,6 +353,9 @@ export const DUNGEONS: DungeonStage[] = [
     repeatExpBooks: 260,
     repeatBreakthroughStones: 165,
     repeatDivineEssence: 36,
+    repeatSkillScrolls: 22,
+    repeatSkillEssence: 22,
+    repeatSkillCodex: 15,
     waves: [
       [
         { id: 'm1', name: 'Đế Vệ Bất Tử', rankIndex: 12, element: 'metal', bodyType: 'titan', level: 470, primaryColor: '#be123c', accentColor: '#fde047' },
@@ -341,6 +380,9 @@ export const DUNGEONS: DungeonStage[] = [
     repeatExpBooks: 400,
     repeatBreakthroughStones: 250,
     repeatDivineEssence: 65,
+    repeatSkillScrolls: 30,
+    repeatSkillEssence: 30,
+    repeatSkillCodex: 24,
     waves: [
       [
         { id: 'm1', name: 'Sứ Giả Thần Giới', rankIndex: 12, element: 'light', bodyType: 'seraph', level: 500, primaryColor: '#facc15', accentColor: '#ffffff' },
@@ -403,6 +445,34 @@ export const DUNGEONS: DungeonStage[] = [
       ],
     ],
   },
+  {
+    id: 'dungeon_res_skills',
+    name: 'Đài Cổ Thư Chiến Kỹ (Farm Nguyên Liệu Kỹ Năng)',
+    subtitle: 'Farm Cuộn Bí Kíp, Ấn Ký Tinh Hoa & Thánh Thư Vĩnh Hằng để nâng cấp kỹ năng!',
+    rankIndex: 2,
+    biome: 'thunder_spire',
+    recommendedLevel: 8,
+    recommendedBreakthrough: 0,
+    isResourceDungeon: 'skills',
+    firstClearTinhAn: 320,
+    firstClearGold: 4500,
+    repeatGold: 2800,
+    repeatExpBooks: 8,
+    repeatBreakthroughStones: 4,
+    repeatDivineEssence: 1,
+    repeatSkillScrolls: 12,
+    repeatSkillEssence: 6,
+    repeatSkillCodex: 2,
+    waves: [
+      [
+        { id: 'sk1', name: 'Hộ Thư Lôi Ấn', rankIndex: 1, element: 'electro', bodyType: 'mage', level: 6, primaryColor: '#6d28d9', accentColor: '#e9d5ff' },
+        { id: 'sk2', name: 'Kiếm Khôi Cổ Đại', rankIndex: 1, element: 'metal', bodyType: 'knight', level: 7, primaryColor: '#475569', accentColor: '#38bdf8' },
+      ],
+      [
+        { id: 'sk3', name: 'Giám Hộ Bí Điển', rankIndex: 2, element: 'light', bodyType: 'golem', level: 10, isBoss: true, primaryColor: '#ca8a04', accentColor: '#fef08a' },
+      ],
+    ],
+  },
 ];
 
 /**
@@ -418,6 +488,8 @@ export const STORY_CHAPTERS: StoryChapter[] = [
     rewardTinhAn: 800,
     rewardGold: 5000,
     rewardExpBooks: 15,
+    rewardQuaterineShard: true,
+    rewardSkillScrolls: 6,
     dialogues: [
       {
         speaker: 'Quaterine',
@@ -469,6 +541,9 @@ export const STORY_CHAPTERS: StoryChapter[] = [
     rewardTinhAn: 960,
     rewardGold: 12000,
     rewardExpBooks: 28,
+    rewardQuaterineShard: true,
+    rewardSkillScrolls: 10,
+    rewardSkillEssence: 3,
     dialogues: [
       {
         speaker: 'Aurelia',
@@ -515,6 +590,9 @@ export const STORY_CHAPTERS: StoryChapter[] = [
     rewardTinhAn: 1120,
     rewardGold: 24000,
     rewardExpBooks: 45,
+    rewardQuaterineShard: true,
+    rewardSkillScrolls: 12,
+    rewardSkillEssence: 6,
     dialogues: [
       {
         speaker: 'Kaelia',
@@ -560,6 +638,9 @@ export const STORY_CHAPTERS: StoryChapter[] = [
     rewardTinhAn: 1280,
     rewardGold: 50000,
     rewardExpBooks: 75,
+    rewardQuaterineShard: true,
+    rewardSkillScrolls: 14,
+    rewardSkillEssence: 10,
     dialogues: [
       {
         speaker: 'Seryna',
@@ -605,6 +686,9 @@ export const STORY_CHAPTERS: StoryChapter[] = [
     rewardTinhAn: 1600,
     rewardGold: 110000,
     rewardExpBooks: 120,
+    rewardQuaterineShard: true,
+    rewardSkillScrolls: 18,
+    rewardSkillEssence: 14,
     dialogues: [
       {
         speaker: 'Nyxar',
@@ -650,6 +734,9 @@ export const STORY_CHAPTERS: StoryChapter[] = [
     rewardTinhAn: 3200,
     rewardGold: 300000,
     rewardExpBooks: 250,
+    rewardQuaterineShard: true,
+    rewardSkillScrolls: 24,
+    rewardSkillEssence: 20,
     dialogues: [
       {
         speaker: 'Aetherion · Thần Nguyên Thủy',

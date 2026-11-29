@@ -84,12 +84,50 @@ export interface CharacterTemplate {
   appearance: PixelAppearance;
 }
 
+export type SkillSlotId = 'normal' | 'skill' | 'burst';
+
+export interface SkillLevels {
+  normal: number; // 1..10
+  skill: number;  // 1..10
+  burst: number;  // 1..10
+}
+
+export interface AnhHonEffect {
+  atkPct?: number;
+  hpPct?: number;
+  defPct?: number;
+  critRate?: number;
+  critDmg?: number;
+  elemMastery?: number;
+  normalLvBonus?: number;
+  skillLvBonus?: number;
+  burstLvBonus?: number;
+  startingEnergy?: number;
+  skillCdReducePct?: number;
+  defIgnorePct?: number;
+  reactionDmgPct?: number;
+  lifestealPct?: number;
+  healBoostPct?: number;
+  burstDoubleHit?: boolean;
+}
+
+export interface AnhHonNode {
+  tier: 1 | 2 | 3 | 4 | 5 | 6;
+  name: string;
+  shortTag: string;
+  description: string;
+  effect: AnhHonEffect;
+}
+
 export interface OwnedCharacter {
   templateId: string;
   level: number; // 1..250 -> 500 -> stays 500 when divine
   breakthrough: number; // 0..11 (11 = Thần -> Cấp Độ Thần Minh!)
   divineTier: number; // 1+ once breakthrough === 11 (Thần Minh)
-  constellation: number; // 0..6 (from dupes)
+  constellation: number; // legacy field kept synced with anhHonLevel (0..6)
+  anhHonLevel: number; // 0..6 Ảnh Hồn đã kích hoạt (mới roll ra = 0)
+  anhHonShards: number; // Số mảnh Ảnh Hồn của nhân vật này đang sở hữu để nâng cấp
+  skillLevels: SkillLevels; // Cấp độ 3 kỹ năng (1..10)
   weaponInstanceId: string | null;
 }
 
@@ -159,13 +197,16 @@ export interface DungeonStage {
   biome: BiomeId;
   recommendedLevel: number;
   recommendedBreakthrough: number;
-  isResourceDungeon?: 'gold' | 'exp';
+  isResourceDungeon?: 'gold' | 'exp' | 'skills';
   firstClearTinhAn: number;
   firstClearGold: number;
   repeatGold: number;
   repeatExpBooks: number;
   repeatBreakthroughStones: number;
   repeatDivineEssence: number;
+  repeatSkillScrolls?: number;
+  repeatSkillEssence?: number;
+  repeatSkillCodex?: number;
   waves: MonsterSpec[][];
 }
 
@@ -187,6 +228,9 @@ export interface StoryChapter {
   rewardTinhAn: number;
   rewardGold: number;
   rewardExpBooks: number;
+  rewardQuaterineShard?: boolean;
+  rewardSkillScrolls?: number;
+  rewardSkillEssence?: number;
 }
 
 export type BannerKind = 'character_event' | 'weapon_event' | 'standard';
@@ -285,6 +329,9 @@ export interface GameState {
   breakthroughStones: number; // Đá Đột Phá
   divineEssence: number;   // Thần Tinh (cho đột phá Huyền Thoại -> Thánh -> Đế -> Thần & Thần Minh)
   weaponCrystals: number;  // Tinh Thể Rèn Vũ Khí
+  skillScrolls: number;    // Cuộn Bí Kíp (Nguyên liệu farm nâng kỹ năng Lv.1 -> Lv.4)
+  skillEssence: number;    // Ấn Ký Tinh Hoa (Nguyên liệu farm nâng kỹ năng Lv.4 -> Lv.7)
+  skillCodex: number;      // Thánh Thư Vĩnh Hằng (Nguyên liệu farm nâng kỹ năng Lv.7 -> Lv.10)
 
   characters: Record<string, OwnedCharacter>;
   weapons: Record<string, OwnedWeapon>;

@@ -49,7 +49,7 @@ export const BattleView: React.FC<Props> = ({ state, onDungeonVictory }) => {
           <p style={{ fontSize: 12.5, color: '#94a3b8', marginTop: 3 }}>
             Vượt lần đầu mỗi ải nhận thưởng <strong style={{ color: '#38bdf8' }}>Tinh Ấn</strong>{' '}
             cực lớn! Đánh lại nhận <strong style={{ color: '#facc15' }}>Vàng</strong>, Sách Kinh
-            Nghiệm, Đá Đột Phá & Thần Tinh.
+            Nghiệm, Đá Đột Phá, Nguyên Liệu Kỹ Năng & Thần Tinh.
           </p>
         </div>
 
@@ -73,7 +73,7 @@ export const BattleView: React.FC<Props> = ({ state, onDungeonVictory }) => {
             className={`pixel-btn ${filter === 'resource' ? 'pixel-btn-emerald' : ''}`}
             onClick={() => setFilter('resource')}
           >
-            Phó Bản Vàng & EXP
+            Phó Bản Farm (Vàng / EXP / Kỹ Năng)
           </button>
         </div>
       </div>
@@ -253,6 +253,21 @@ export const BattleView: React.FC<Props> = ({ state, onDungeonVictory }) => {
                   <span className="badge-pill" style={{ color: '#d8b4fe' }}>
                     +{stage.repeatBreakthroughStones} Đá ĐP
                   </span>
+                  {(stage.repeatSkillScrolls ?? 0) > 0 && (
+                    <span className="badge-pill" style={{ color: '#4ade80' }}>
+                      +{stage.repeatSkillScrolls} Cuộn Bí Kíp
+                    </span>
+                  )}
+                  {(stage.repeatSkillEssence ?? 0) > 0 && (
+                    <span className="badge-pill" style={{ color: '#38bdf8' }}>
+                      +{stage.repeatSkillEssence} Tinh Hoa KN
+                    </span>
+                  )}
+                  {(stage.repeatSkillCodex ?? 0) > 0 && (
+                    <span className="badge-pill" style={{ color: '#fde047' }}>
+                      +{stage.repeatSkillCodex} Thánh Thư
+                    </span>
+                  )}
                   {stage.repeatDivineEssence > 0 && (
                     <span className="badge-pill" style={{ color: '#f472b6' }}>
                       +{stage.repeatDivineEssence} Thần Tinh

@@ -1,14 +1,18 @@
 import React, { useMemo, useState } from 'react';
 import {
   ArrowUpCircle,
+  BookOpen,
   Check,
   Crown,
   Flame,
+  Lock,
   Shield,
   Sparkles,
+  Star,
   Swords,
   Users,
 } from 'lucide-react';
+import { getCharacterAnhHonList } from '../data/anhHon';
 import { CHARACTER_LIST, CHARACTERS } from '../data/characters';
 import { ELEMENTS } from '../data/elements';
 import { CHARACTER_BREAKTHROUGHS, formatCharacterLevel } from '../data/ranks';
@@ -19,16 +23,22 @@ import {
   getActivePartySynergies,
   getDivineAscendCost,
   getLevelUpGoldCost,
+  getSkillMultiplierScale,
+  getSkillUpgradeCost,
   getSynergyDescriptions,
   getWeaponAtkAtLevel,
+  MAX_BASE_SKILL_LEVEL,
 } from '../engine/stats';
-import type { GameState } from '../types/game';
+import type { GameState, SkillSlotId } from '../types/game';
 import { PixelElementBadge, PixelHeroSprite, PixelWeaponSprite } from './PixelSprite';
 
 interface Props {
   state: GameState;
   onLevelUp: (charId: string, times: number) => void;
   onBreakthrough: (charId: string) => void;
+  onActivateAnhHon: (charId: string, tier: number) => void;
+  onUpgradeSkill: (charId: string, slot: SkillSlotId) => void;
+  onCraftSkillMaterial: (target: 'essence' | 'codex') => void;
   onAscendDivine: (charId: string) => void;
   onToggleParty: (charId: string) => void;
   onEquipWeapon: (charId: string, weaponInstanceId: string) => void;
@@ -38,12 +48,16 @@ export const CharacterView: React.FC<Props> = ({
   state,
   onLevelUp,
   onBreakthrough,
+  onActivateAnhHon,
+  onUpgradeSkill,
+  onCraftSkillMaterial,
   onAscendDivine,
   onToggleParty,
   onEquipWeapon,
 }) => {
   const [selectedId, setSelectedId] = useState<string>('quaterine');
   const [showWeaponPicker, setShowWeaponPicker] = useState(false);
+  const [selectedAnhHonTier, setSelectedAnhHonTier] = useState<number>(1);
 
   const ownedList = useMemo(() => {
     return Object.values(state.characters).sort((a, b) => {
@@ -79,6 +93,15 @@ export const CharacterView: React.FC<Props> = ({
   const nextLvGold = getLevelUpGoldCost(owned.level);
   const canBreakthrough = Boolean(nextBt && owned.level >= bt.maxLevel);
   const divineCost = getDivineAscendCost(owned.divineTier);
+
+  const anhHonList = useMemo(() => getCharacterAnhHonList(owned.templateId), [owned.templateId]);
+  const anhHonLv = owned.anhHonLevel ?? 0;
+  const anhHonShards = owned.anhHonShards ?? 0;
+  const activeAnhHonNode =
+    anhHonList.find((n) => n.tier === selectedAnhHonTier) ?? anhHonList[0] ?? null;
+
+  const baseSkills = owned.skillLevels ?? { normal: 1, skill: 1, burst: 1 };
+  const effSkills = stats.effectiveSkills;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -231,6 +254,8 @@ export const CharacterView: React.FC<Props> = ({
                 onClick={() => {
                   setSelectedId(oc.templateId);
                   setShowWeaponPicker(false);
+                  const nextTier = Math.min(6, (oc.anhHonLevel ?? 0) + 1);
+                  setSelectedAnhHonTier(nextTier);
                 }}
                 style={{
                   display: 'flex',
@@ -269,7 +294,7 @@ export const CharacterView: React.FC<Props> = ({
                     )}
                   </div>
                   <div style={{ fontSize: 11, color: cBt.color, fontWeight: 700 }}>
-                    {cBt.name} · {formatCharacterLevel(oc.level, oc.breakthrough, oc.divineTier)}
+                    {cBt.name} · {formatCharacterLevel(oc.level, oc.breakthrough, oc.divineTier)} · Ảnh Hồn {oc.anhHonLevel ?? 0}/6
                   </div>
                 </div>
               </div>
@@ -314,11 +339,15 @@ export const CharacterView: React.FC<Props> = ({
                 </div>
                 <h2 className="font-pixel" style={{ fontSize: 22, fontWeight: 700 }}>
                   {tpl.name}
-                  {owned.constellation > 0 && (
-                    <span style={{ fontSize: 13, color: '#fde047', marginLeft: 8 }}>
-                      Mệnh Tinh C{owned.constellation}
-                    </span>
-                  )}
+                  <span
+                    style={{
+                      fontSize: 12.5,
+                      color: anhHonLv > 0 ? '#fde047' : '#94a3b8',
+                      marginLeft: 8,
+                    }}
+                  >
+                    Ảnh Hồn {anhHonLv}/6
+                  </span>
                 </h2>
                 <div style={{ fontSize: 12, color: '#cbd5e1', marginBottom: 8 }}>{tpl.title}</div>
                 <div style={{ display: 'flex', justifyContent: 'center', gap: 6, flexWrap: 'wrap' }}>
@@ -686,45 +715,379 @@ export const CharacterView: React.FC<Props> = ({
             </div>
           </div>
 
-          {/* Skills & Role Passive */}
-          <div
-            className="pixel-panel"
-            style={{
-              padding: 14,
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-              gap: 10,
-            }}
-          >
-            <div style={{ background: 'rgba(9,13,28,0.75)', padding: 10, borderRadius: 5, border: '1px solid #283563' }}>
-              <div style={{ fontSize: 11, color: '#94a3b8', display: 'flex', alignItems: 'center', gap: 5 }}>
-                <Swords size={13} /> Đánh Thường & Nội Tại Vai Trò
+          {/* MỤC KỸ NĂNG (Nằm ngay PHÍA TRÊN mục Ảnh Hồn + Nâng Cấp bằng Nguyên Liệu Farm) */}
+          <div className="pixel-panel" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <div>
+                <h3 className="font-pixel" style={{ fontSize: 16, color: '#38bdf8' }}>
+                  ⚔ KỸ NĂNG & NÂNG CẤP CHIẾN KỸ
+                </h3>
+                <p style={{ fontSize: 11.5, color: '#94a3b8' }}>
+                  Dùng Vàng & Nguyên Liệu Kỹ Năng farm từ Phó Bản (đặc biệt ải <strong style={{ color: '#fde047' }}>Đài Cổ Thư Chiến Kỹ</strong>) để nâng cấp sức mạnh kỹ năng.
+                </p>
               </div>
-              <div className="font-pixel" style={{ fontWeight: 700, color: role.color, marginTop: 3 }}>
-                {tpl.normalAttackName} · {role.passiveName}
+
+              {/* Material Inventory & Quick Synthesis */}
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                <span className="badge-pill" style={{ color: '#4ade80', borderColor: '#16a34a' }}>
+                  <BookOpen size={12} /> Cuộn Bí Kíp: <strong>{state.skillScrolls}</strong>
+                </span>
+                <span className="badge-pill" style={{ color: '#38bdf8', borderColor: '#0284c7' }}>
+                  Ấn Ký Tinh Hoa: <strong>{state.skillEssence}</strong>
+                </span>
+                <span className="badge-pill" style={{ color: '#facc15', borderColor: '#ca8a04' }}>
+                  Thánh Thư Vĩnh Hằng: <strong>{state.skillCodex}</strong>
+                </span>
+                <button
+                  className="pixel-btn"
+                  style={{ padding: '4px 8px', fontSize: 11 }}
+                  onClick={() => onCraftSkillMaterial('essence')}
+                  title="Ghép 3 Cuộn Bí Kíp + 400 Vàng -> 1 Ấn Ký Tinh Hoa"
+                >
+                  Ghép 3→1 Tinh Hoa
+                </button>
+                <button
+                  className="pixel-btn"
+                  style={{ padding: '4px 8px', fontSize: 11 }}
+                  onClick={() => onCraftSkillMaterial('codex')}
+                  title="Ghép 3 Ấn Ký Tinh Hoa + 1200 Vàng -> 1 Thánh Thư Vĩnh Hằng"
+                >
+                  Ghép 3→1 Thánh Thư
+                </button>
               </div>
-              <p style={{ fontSize: 11.5, color: '#cbd5e1', marginTop: 4 }}>{role.passiveDesc}</p>
             </div>
 
-            <div style={{ background: 'rgba(9,13,28,0.75)', padding: 10, borderRadius: 5, border: '1px solid #283563' }}>
-              <div style={{ fontSize: 11, color: '#38bdf8', display: 'flex', alignItems: 'center', gap: 5 }}>
-                <Flame size={13} /> Kỹ Năng Nguyên Tố [E] (CD {tpl.skill.cooldown}s)
-              </div>
-              <div className="font-pixel" style={{ fontWeight: 700, color: el.color, marginTop: 3 }}>
-                {tpl.skill.name} ({Math.round(tpl.skill.multiplier * 100)}% ATK)
-              </div>
-              <p style={{ fontSize: 11.5, color: '#cbd5e1', marginTop: 4 }}>{tpl.skill.description}</p>
+            {/* Role Passive Pill */}
+            <div
+              style={{
+                background: 'rgba(9, 13, 28, 0.78)',
+                border: `1px solid ${role.color}`,
+                borderRadius: 5,
+                padding: '7px 10px',
+                fontSize: 12,
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: 8,
+                alignItems: 'center',
+              }}
+            >
+              <span className="badge-pill" style={{ color: role.color, borderColor: role.color }}>
+                Nội Tại Vai Trò ({role.name})
+              </span>
+              <strong style={{ color: '#fef08a' }}>{role.passiveName}:</strong>
+              <span style={{ color: '#cbd5e1' }}>{role.passiveDesc}</span>
             </div>
 
-            <div style={{ background: 'rgba(9,13,28,0.75)', padding: 10, borderRadius: 5, border: '1px solid #ca8a04' }}>
-              <div style={{ fontSize: 11, color: '#fde047', display: 'flex', alignItems: 'center', gap: 5 }}>
-                <Shield size={13} /> Kỹ Năng Nộ [Q] (CD {tpl.burst.cooldown}s)
-              </div>
-              <div className="font-pixel" style={{ fontWeight: 700, color: '#fef08a', marginTop: 3 }}>
-                {tpl.burst.name} ({Math.round(tpl.burst.multiplier * 100)}% ATK)
-              </div>
-              <p style={{ fontSize: 11.5, color: '#cbd5e1', marginTop: 4 }}>{tpl.burst.description}</p>
+            {/* 3 Upgradeable Skills */}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+                gap: 10,
+              }}
+            >
+              {[
+                {
+                  slot: 'normal' as SkillSlotId,
+                  label: 'Đánh Thường [J / Click]',
+                  name: tpl.normalAttackName,
+                  desc: `Đòn tấn công liên hoàn 3 nhịp, nhịp 3 gắn ấn ${el.name}.`,
+                  baseMult: 1.0,
+                  cdText: 'Liên tục',
+                  accent: '#94a3b8',
+                  icon: <Swords size={13} />,
+                },
+                {
+                  slot: 'skill' as SkillSlotId,
+                  label: 'Kỹ Năng Nguyên Tố [E]',
+                  name: tpl.skill.name,
+                  desc: tpl.skill.description,
+                  baseMult: tpl.skill.multiplier,
+                  cdText: `CD ${tpl.skill.cooldown}s`,
+                  accent: el.color,
+                  icon: <Flame size={13} />,
+                },
+                {
+                  slot: 'burst' as SkillSlotId,
+                  label: 'Kỹ Năng Nộ [Q]',
+                  name: tpl.burst.name,
+                  desc: tpl.burst.description,
+                  baseMult: tpl.burst.multiplier,
+                  cdText: `CD ${tpl.burst.cooldown}s`,
+                  accent: '#fde047',
+                  icon: <Shield size={13} />,
+                },
+              ].map((sk) => {
+                const baseLv = baseSkills[sk.slot] ?? 1;
+                const effLv = effSkills[sk.slot] ?? baseLv;
+                const bonusLv = effLv - baseLv;
+                const isMax = baseLv >= MAX_BASE_SKILL_LEVEL;
+                const cost = getSkillUpgradeCost(baseLv);
+                const curScale = getSkillMultiplierScale(effLv);
+                const nextScale = getSkillMultiplierScale(effLv + 1);
+                const curPct = Math.round(sk.baseMult * curScale * 100);
+                const nextPct = Math.round(sk.baseMult * nextScale * 100);
+                const reqBt = CHARACTER_BREAKTHROUGHS[cost.requiredBreakthrough];
+                const btMet = owned.breakthrough >= cost.requiredBreakthrough;
+                const hasMats =
+                  state.gold >= cost.gold &&
+                  state.skillScrolls >= cost.scrolls &&
+                  state.skillEssence >= cost.essence &&
+                  state.skillCodex >= cost.codex;
+                const canUpgrade = !isMax && btMet && hasMats;
+
+                return (
+                  <div
+                    key={sk.slot}
+                    style={{
+                      background: 'rgba(9, 13, 28, 0.84)',
+                      padding: 11,
+                      borderRadius: 6,
+                      border: `1.5px solid ${sk.accent}`,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'space-between',
+                      gap: 8,
+                    }}
+                  >
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11 }}>
+                        <span style={{ color: sk.accent, display: 'flex', alignItems: 'center', gap: 4, fontWeight: 700 }}>
+                          {sk.icon} {sk.label}
+                        </span>
+                        <span style={{ color: '#94a3b8' }}>{sk.cdText}</span>
+                      </div>
+
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 4 }}>
+                        <span className="font-pixel" style={{ fontWeight: 700, fontSize: 14.5, color: '#f8fafc' }}>
+                          {sk.name}
+                        </span>
+                        <span className="font-mono-num" style={{ fontSize: 12.5, fontWeight: 700, color: '#fde047' }}>
+                          Lv.{baseLv}
+                          {bonusLv > 0 && (
+                            <span style={{ color: '#38bdf8' }}> (+{bonusLv})</span>
+                          )}
+                        </span>
+                      </div>
+
+                      <div style={{ fontSize: 11.5, color: '#cbd5e1', marginTop: 4, lineHeight: 1.45 }}>
+                        {sk.desc}
+                      </div>
+
+                      <div style={{ fontSize: 11.5, marginTop: 6, color: '#fb923c', fontWeight: 700 }}>
+                        Uy lực: {curPct}% ATK
+                        {!isMax && <span style={{ color: '#4ade80' }}> → {nextPct}% ATK</span>}
+                      </div>
+                    </div>
+
+                    {isMax ? (
+                      <div className="badge-pill" style={{ color: '#4ade80', borderColor: '#16a34a', justifyContent: 'center' }}>
+                        ✓ Đã Đạt Cấp Tối Đa (Lv.10{bonusLv > 0 ? `+${bonusLv}` : ''})
+                      </div>
+                    ) : (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                        <div style={{ fontSize: 11, color: '#94a3b8', display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                          {cost.scrolls > 0 && (
+                            <span style={{ color: state.skillScrolls >= cost.scrolls ? '#4ade80' : '#fb7185' }}>
+                              {cost.scrolls} Cuộn Bí Kíp
+                            </span>
+                          )}
+                          {cost.essence > 0 && (
+                            <span style={{ color: state.skillEssence >= cost.essence ? '#38bdf8' : '#fb7185' }}>
+                              • {cost.essence} Tinh Hoa
+                            </span>
+                          )}
+                          {cost.codex > 0 && (
+                            <span style={{ color: state.skillCodex >= cost.codex ? '#facc15' : '#fb7185' }}>
+                              • {cost.codex} Thánh Thư
+                            </span>
+                          )}
+                          <span style={{ color: state.gold >= cost.gold ? '#facc15' : '#fb7185' }}>
+                            • {cost.gold.toLocaleString()} Vàng
+                          </span>
+                        </div>
+                        {!btMet && (
+                          <div style={{ fontSize: 10.5, color: '#fb7185' }}>
+                            Yêu cầu Đột Phá bậc {reqBt.name}
+                          </div>
+                        )}
+                        <button
+                          className={`pixel-btn ${canUpgrade ? 'pixel-btn-cyan' : ''}`}
+                          style={{ width: '100%', padding: '6px 10px' }}
+                          onClick={() => onUpgradeSkill(owned.templateId, sk.slot)}
+                        >
+                          <ArrowUpCircle size={14} /> Nâng Kỹ Năng (Lv.{baseLv} → Lv.{baseLv + 1})
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
+          </div>
+
+          {/* MỤC ẢNH HỒN (Nằm DƯỚI mục Kỹ Năng — 6 Ô Ảnh Hồn giống Tinh Hồn trong HSR!) */}
+          <div className="pixel-panel-gold" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <div>
+                <h3 className="font-pixel" style={{ fontSize: 16, color: '#fde047' }}>
+                  ✦ ẢNH HỒN NHÂN VẬT ({anhHonLv} / 6)
+                </h3>
+                <p style={{ fontSize: 11.5, color: '#cbd5e1' }}>
+                  Mới sở hữu nhân vật sẽ có <strong>0 Ảnh Hồn</strong>. Nhấn vào từng ô Ảnh Hồn bên dưới để xem chi tiết Buff và kích hoạt bằng Mảnh Ảnh Hồn (nhận khi roll trùng{owned.templateId === 'quaterine' ? ' hoặc vượt Cốt Truyện' : ''}).
+                </p>
+              </div>
+              <span
+                className="badge-pill font-pixel"
+                style={{
+                  fontSize: 12.5,
+                  color: anhHonShards > 0 ? '#fde047' : '#94a3b8',
+                  borderColor: anhHonShards > 0 ? '#eab308' : '#475569',
+                  background: anhHonShards > 0 ? 'rgba(234,179,8,0.18)' : 'rgba(15,23,42,0.8)',
+                }}
+              >
+                <Star size={13} /> Mảnh Ảnh Hồn · {tpl.name}: <strong style={{ marginLeft: 4 }}>{anhHonShards}</strong>
+              </span>
+            </div>
+
+            {/* 6 Clickable Ảnh Hồn Slots */}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(125px, 1fr))',
+                gap: 8,
+              }}
+            >
+              {anhHonList.map((node) => {
+                const isUnlocked = anhHonLv >= node.tier;
+                const isNextReady = anhHonLv + 1 === node.tier && anhHonShards >= 1;
+                const isSelected = selectedAnhHonTier === node.tier;
+                return (
+                  <button
+                    key={node.tier}
+                    onClick={() => setSelectedAnhHonTier(node.tier)}
+                    style={{
+                      textAlign: 'center',
+                      padding: '10px 8px',
+                      borderRadius: 6,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: 5,
+                      background: isUnlocked
+                        ? 'linear-gradient(180deg, rgba(234,179,8,0.28) 0%, rgba(28,30,58,0.96) 100%)'
+                        : isNextReady
+                          ? 'linear-gradient(180deg, rgba(56,189,248,0.22) 0%, rgba(20,25,52,0.96) 100%)'
+                          : 'rgba(10, 14, 30, 0.84)',
+                      border: `2px solid ${
+                        isSelected
+                          ? '#ffffff'
+                          : isUnlocked
+                            ? '#facc15'
+                            : isNextReady
+                              ? '#38bdf8'
+                              : '#2e3b6e'
+                      }`,
+                      boxShadow: isSelected ? '0 0 14px rgba(250, 204, 21, 0.45)' : undefined,
+                      color: '#f8fafc',
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: 34,
+                        height: 34,
+                        borderRadius: '50%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontWeight: 800,
+                        fontSize: 13,
+                        background: isUnlocked
+                          ? '#eab308'
+                          : isNextReady
+                            ? '#0284c7'
+                            : '#1e293b',
+                        color: isUnlocked ? '#1c1003' : '#f8fafc',
+                        border: `2px solid ${isUnlocked ? '#fef08a' : '#475569'}`,
+                      }}
+                    >
+                      {isUnlocked ? <Check size={16} /> : isNextReady ? <Sparkles size={15} /> : <Lock size={14} />}
+                    </div>
+                    <div className="font-pixel" style={{ fontSize: 12, fontWeight: 700, color: isUnlocked ? '#fde047' : '#e2e8f0' }}>
+                      Ảnh Hồn {node.tier}
+                    </div>
+                    <div style={{ fontSize: 10.5, color: '#94a3b8', lineHeight: 1.25 }}>
+                      {node.name}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Selected Ảnh Hồn Detail Box */}
+            {activeAnhHonNode && (() => {
+              const unlocked = anhHonLv >= activeAnhHonNode.tier;
+              const isNext = anhHonLv + 1 === activeAnhHonNode.tier;
+              const canActivate = isNext && anhHonShards >= 1;
+              return (
+                <div
+                  style={{
+                    background: 'rgba(9, 13, 28, 0.9)',
+                    border: `2px solid ${unlocked ? '#facc15' : canActivate ? '#38bdf8' : '#3b4b87'}`,
+                    borderRadius: 6,
+                    padding: 13,
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 12,
+                  }}
+                >
+                  <div style={{ flex: 1, minWidth: 240 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <span className="font-pixel" style={{ fontSize: 16, fontWeight: 700, color: '#fde047' }}>
+                        Ảnh Hồn {activeAnhHonNode.tier} · {activeAnhHonNode.name}
+                      </span>
+                      <span
+                        className="badge-pill"
+                        style={{
+                          color: unlocked ? '#4ade80' : canActivate ? '#38bdf8' : '#94a3b8',
+                          borderColor: unlocked ? '#16a34a' : canActivate ? '#38bdf8' : '#475569',
+                        }}
+                      >
+                        {unlocked
+                          ? '✓ Đã Kích Hoạt'
+                          : isNext
+                            ? anhHonShards >= 1
+                              ? '✦ Sẵn Sàng Kích Hoạt!'
+                              : 'Cần 1 Mảnh Ảnh Hồn'
+                            : `Cần mở Ảnh Hồn ${activeAnhHonNode.tier - 1} trước`}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: 12, color: '#38bdf8', fontWeight: 700, marginTop: 4 }}>
+                      Tóm tắt Buff: {activeAnhHonNode.shortTag}
+                    </div>
+                    <p style={{ fontSize: 12.5, color: '#e2e8f0', marginTop: 4, lineHeight: 1.55 }}>
+                      {activeAnhHonNode.description}
+                    </p>
+                  </div>
+
+                  {!unlocked && (
+                    <button
+                      className={`pixel-btn ${canActivate ? 'pixel-btn-gold pulse-gold' : ''}`}
+                      disabled={!canActivate}
+                      onClick={() => onActivateAnhHon(owned.templateId, activeAnhHonNode.tier)}
+                    >
+                      <Sparkles size={15} />
+                      {isNext
+                        ? `Kích Hoạt Ảnh Hồn ${activeAnhHonNode.tier} (1 Mảnh)`
+                        : `Khóa (Mở Hồn ${anhHonLv + 1} trước)`}
+                    </button>
+                  )}
+                </div>
+              );
+            })()}
           </div>
         </div>
       </div>

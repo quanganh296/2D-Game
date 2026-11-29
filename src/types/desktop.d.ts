@@ -19,6 +19,7 @@ export interface DesktopAPI {
   readSave: () => Promise<string | null>;
   writeSave: (jsonText: string) => Promise<boolean>;
   deleteSave: () => Promise<boolean>;
+  onForceFlushSave?: (cb: () => void) => () => void;
 }
 
 declare global {

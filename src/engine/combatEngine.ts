@@ -19,7 +19,7 @@ import {
   drawPixelHero,
   drawPixelMonster,
 } from './pixelArt';
-import { computeHeroStats, getActivePartySynergies } from './stats';
+import { computeHeroStats, getActivePartySynergies, getSkillMultiplierScale } from './stats';
 import type { ComputedHeroStats } from './stats';
 
 export interface CombatMemberState {
@@ -253,7 +253,7 @@ export class PixelCombatEngine {
         stats,
         hp: stats.maxHp,
         maxHp: stats.maxHp,
-        energy: 40, // start with 40% burst energy for snappy opening
+        energy: Math.min(100, 40 + stats.anhHonBonuses.startingEnergy), // +Ảnh Hồn Nộ đầu trận!
         skillCd: 0,
         burstCd: 0,
       };
@@ -392,7 +392,8 @@ export class PixelCombatEngine {
     }
 
     const isCrit = Math.random() < m.stats.critRate;
-    const baseMult = this.comboCount === 2 ? 1.32 : 1.0;
+    const normalScale = getSkillMultiplierScale(m.stats.effectiveSkills.normal);
+    const baseMult = (this.comboCount === 2 ? 1.32 : 1.0) * normalScale;
     const dmg = Math.round(
       m.stats.atk * baseMult * this.atkBuffMult * (isCrit ? m.stats.critDmg : 1)
     );
@@ -472,7 +473,8 @@ export class PixelCombatEngine {
     if (this.status !== 'fighting') return;
     const m = this.active;
     if (m.skillCd > 0) return;
-    m.skillCd = m.template.skill.cooldown;
+    const cdMult = Math.max(0.55, 1 - m.stats.anhHonBonuses.skillCdReducePct);
+    m.skillCd = Number((m.template.skill.cooldown * cdMult).toFixed(2));
     this.attackAnim = 1;
     audio.playSkill();
     this.executeSkillEffect(m, false);
@@ -482,7 +484,7 @@ export class PixelCombatEngine {
     if (this.status !== 'fighting') return;
     const m = this.active;
     if (m.energy < 100 || m.burstCd > 0) return;
-    m.energy = 0;
+    m.energy = m.stats.anhHonBonuses.burstDoubleHit ? 30 : 0; // Ảnh Hồn 6 hoàn trả 30% Nộ!
     m.burstCd = m.template.burst.cooldown;
     this.attackAnim = 1;
     this.invulnTimer = Math.max(this.invulnTimer, 0.75);
@@ -492,6 +494,34 @@ export class PixelCombatEngine {
     this.burstTitle = `${m.template.name.toUpperCase()} · ${m.template.burst.name.toUpperCase()}!`;
     audio.playBurst();
     this.executeSkillEffect(m, true);
+
+    // Ảnh Hồn 6: Dư Chấn Nộ thứ 2 (+45% uy lực diện rộng)!
+    if (m.stats.anhHonBonuses.burstDoubleHit) {
+      const target = this.findNearestEnemy();
+      const ex = target ? target.x : this.playerX + this.facing * 120;
+      const ey = target ? target.y : this.playerY;
+      const burstScale = getSkillMultiplierScale(m.stats.effectiveSkills.burst);
+      const echoDmg = Math.round(
+        m.stats.atk * m.template.burst.multiplier * burstScale * 0.45 * this.atkBuffMult * m.stats.critDmg
+      );
+      this.rings.push({
+        x: ex,
+        y: ey - 16,
+        radius: 22,
+        maxRadius: m.template.burst.radius + 35,
+        color: '#fef08a',
+        life: 0.65,
+        maxLife: 0.65,
+        fill: true,
+        kind: 'ring',
+      });
+      this.addFloatingText(this.playerX, this.playerY - 82, '✦ ẢNH HỒN 6: DƯ CHẤN NỘ!', '#fef08a', 15);
+      for (const enemy of this.enemies) {
+        if (enemy.hp > 0 && Math.hypot(enemy.x - ex, enemy.y - ey) <= m.template.burst.radius + 55) {
+          this.damageEnemy(enemy, echoDmg, true, m.template.element, m);
+        }
+      }
+    }
   }
 
   private executeSkillEffect(m: CombatMemberState, isBurst: boolean) {
@@ -501,11 +531,17 @@ export class PixelCombatEngine {
     const cx = target ? target.x : this.playerX + this.facing * 110;
     const cy = target ? target.y : this.playerY;
 
+    const skillLv = isBurst ? m.stats.effectiveSkills.burst : m.stats.effectiveSkills.skill;
+    const skillLvScale = getSkillMultiplierScale(skillLv);
+    const healShieldScale =
+      (1 + (skillLv - 1) * 0.06) * (1 + m.stats.anhHonBonuses.healBoostPct);
+
     const isCrit = Math.random() < m.stats.critRate + (isBurst ? 0.15 : 0.05);
     const roleSkillMult = m.template.role === 'mage' ? 1.22 : 1.0;
     const dmg = Math.round(
       m.stats.atk *
         skill.multiplier *
+        skillLvScale *
         roleSkillMult *
         this.atkBuffMult *
         (isCrit ? m.stats.critDmg : 1)
@@ -520,26 +556,28 @@ export class PixelCombatEngine {
       const healPct = isBurst ? 0.52 : 0.3;
       for (const ally of this.members) {
         if (ally.hp > 0) {
-          const healAmt = Math.round(ally.maxHp * healPct * (this.supportBonus ? 1.2 : 1));
+          const healAmt = Math.round(
+            ally.maxHp * healPct * healShieldScale * (this.supportBonus ? 1.2 : 1)
+          );
           ally.hp = Math.min(ally.maxHp, ally.hp + healAmt);
         }
       }
       this.addFloatingText(this.playerX, this.playerY - 50, `+HỒI MÁU TOÀN ĐỘI!`, '#4ade80', 16);
       audio.playHeal();
     } else if (m.template.role === 'fighter') {
-      const selfHeal = Math.round(m.maxHp * (isBurst ? 0.2 : 0.12));
+      const selfHeal = Math.round(m.maxHp * (isBurst ? 0.2 : 0.12) * healShieldScale);
       m.hp = Math.min(m.maxHp, m.hp + selfHeal);
       this.addFloatingText(this.playerX, this.playerY - 46, `+${selfHeal} HP`, '#4ade80', 13);
     }
 
     if (skill.kind === 'shield_dome' || m.template.role === 'tank') {
-      const shieldAdd = Math.round(m.maxHp * (isBurst ? 0.55 : 0.35));
-      this.shieldHp = Math.min(m.maxHp * 1.2, this.shieldHp + shieldAdd);
+      const shieldAdd = Math.round(m.maxHp * (isBurst ? 0.55 : 0.35) * healShieldScale);
+      this.shieldHp = Math.min(m.maxHp * 1.4, this.shieldHp + shieldAdd);
       this.addFloatingText(this.playerX, this.playerY - 52, `+KHIÊN ${shieldAdd}`, '#facc15', 14);
     }
 
     if (skill.kind === 'buff_field' || m.template.role === 'support') {
-      this.atkBuffMult = isBurst ? 1.38 : 1.24;
+      this.atkBuffMult = (isBurst ? 1.38 : 1.24) + (skillLv - 1) * 0.02;
       this.atkBuffTimer = 9;
       for (const ally of this.members) {
         ally.energy = Math.min(100, ally.energy + (isBurst ? 35 : 20));
@@ -647,7 +685,8 @@ export class PixelCombatEngine {
   ) {
     if (enemy.hp <= 0) return;
 
-    const effectiveDef = enemy.curseTimer > 0 ? enemy.def * 0.72 : enemy.def;
+    const baseDef = enemy.curseTimer > 0 ? enemy.def * 0.72 : enemy.def;
+    const effectiveDef = baseDef * Math.max(0.15, 1 - attacker.stats.anhHonBonuses.defIgnorePct);
     const mitigation = 100 / (100 + Math.max(0, effectiveDef * 0.22));
     let finalDmg = Math.max(1, Math.round(rawDmg * mitigation));
 
@@ -659,6 +698,7 @@ export class PixelCombatEngine {
         const emBonus =
           1 +
           attacker.stats.elemMastery / 220 +
+          attacker.stats.anhHonBonuses.reactionDmgPct +
           (attacker.template.role === 'warlock' ? 0.3 : 0) +
           (this.arcaneBonus ? 0.25 : 0);
         finalDmg = Math.round(finalDmg * reaction.multiplier * emBonus);
@@ -713,6 +753,10 @@ export class PixelCombatEngine {
 
     enemy.hp = Math.max(0, enemy.hp - finalDmg);
     enemy.hurtFlash = 0.14;
+    if (attacker.stats.anhHonBonuses.lifestealPct > 0 && attacker.hp > 0) {
+      const steal = Math.max(1, Math.round(finalDmg * attacker.stats.anhHonBonuses.lifestealPct));
+      attacker.hp = Math.min(attacker.maxHp, attacker.hp + steal);
+    }
     const textColor = isCrit
       ? '#fde047'
       : incomingEl

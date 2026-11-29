@@ -183,7 +183,7 @@ export function App() {
                 quaterine?.breakthrough ?? 0,
                 quaterine?.divineTier ?? 1
               )}
-              )
+              ) • <span style={{ color: '#fde047' }}>Ảnh Hồn {quaterine?.anhHonLevel ?? 0}/6</span>
             </div>
           </div>
         </div>
@@ -231,7 +231,7 @@ export function App() {
           </div>
 
           <div
-            title="Sách Kinh Nghiệm / Đá Đột Phá / Thần Tinh / Tinh Huy"
+            title="Sách Kinh Nghiệm / Đá Đột Phá / Nguyên Liệu Kỹ Năng / Thần Tinh / Tinh Huy"
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -241,13 +241,17 @@ export function App() {
               border: '1px solid #334155',
               borderRadius: 5,
               fontSize: 11.5,
+              flexWrap: 'wrap',
             }}
           >
             <span style={{ color: '#4ade80' }}>
-              Sách EXP: <strong>{state.expBooks}</strong>
+              EXP: <strong>{state.expBooks}</strong>
             </span>
             <span style={{ color: '#c084fc' }}>
               Đá ĐP: <strong>{state.breakthroughStones}</strong>
+            </span>
+            <span style={{ color: '#86efac' }}>
+              Bí Kíp: <strong>{state.skillScrolls}/{state.skillEssence}/{state.skillCodex}</strong>
             </span>
             <span style={{ color: '#f472b6' }}>
               Thần Tinh: <strong>{state.divineEssence}</strong>
@@ -357,6 +361,9 @@ export function App() {
             state={state}
             onLevelUp={game.levelUpCharacter}
             onBreakthrough={game.breakthroughCharacter}
+            onActivateAnhHon={game.activateAnhHon}
+            onUpgradeSkill={game.upgradeSkill}
+            onCraftSkillMaterial={game.craftSkillMaterial}
             onAscendDivine={game.ascendDivineTier}
             onToggleParty={game.togglePartyMember}
             onEquipWeapon={game.equipWeapon}

@@ -2,6 +2,14 @@
 
 Ứng dụng game **2D Pixel Action RPG + Gacha chuẩn Genshin Impact** chạy độc lập trên Windows (Electron Desktop App), **không phụ thuộc trình duyệt** và **không lưu bất kỳ dữ liệu/cache nào vào ổ C**.
 
+## 📦 Tải App trực tiếp từ GitHub Releases
+
+Vào mục **[Releases](https://github.com/quanganh296/2D-Game/releases)** và tải phiên bản mới nhất:
+1. **`TinhAnKy-v1.0.0-Windows-x64-PortableFolder.zip`** *(Khuyên dùng — hoàn toàn không ghi vào ổ C)*: Giải nén vào `D:\TestGame` (hoặc bất kỳ thư mục nào) rồi mở `TinhAnKy.exe`.
+2. **`TinhAnKy-Setup-v1.0.0-Windows-x64.exe`**: Bộ cài đặt Windows cho phép tự chọn thư mục cài đặt và tạo shortcut Desktop.
+
+> Khi mở game lần đầu, hộp thoại **Chọn thư mục lưu dữ liệu & file phát sinh** sẽ hiện lên với đường dẫn **mặc định là thư mục chứa game** (`<Nơi chứa game>\GameData`). Toàn bộ file save và cache runtime sẽ lưu trọn tại thư mục bạn chọn.
+
 ## Tính năng chính
 
 - **Nhân vật khởi đầu:** **Quaterine** (`5★`, Vai trò **Đấu Sĩ**, Nguyên tố hiếm **Ánh Sáng**) trang bị sẵn thanh kiếm 3 sao **Hàn Thiết Kiếm (★★★)**.

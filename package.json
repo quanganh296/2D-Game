@@ -13,7 +13,8 @@
     "preview": "vite preview",
     "icon:gen": "node scripts/generate-icon.mjs",
     "app:run": "npm run build && node scripts/run-desktop.mjs",
-    "app:build": "npm run build && electron-builder --win dir"
+    "app:build": "npm run build && electron-builder --win dir",
+    "app:release": "npm run build && electron-builder --win zip nsis"
   },
   "build": {
     "appId": "com.quanganh296.tinhanky",
@@ -29,11 +30,32 @@
     ],
     "win": {
       "target": [
-        "dir"
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
       ],
       "icon": "build/icon.ico",
       "executableName": "TinhAnKy",
+      "artifactName": "TinhAnKy-v${version}-Windows-x64-PortableFolder.${ext}",
       "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Tinh An Ky",
+      "artifactName": "TinhAnKy-Setup-v${version}-Windows-x64.exe"
     }
   },
   "dependencies": {

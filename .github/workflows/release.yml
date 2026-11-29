@@ -1,0 +1,75 @@
+name: Build & Publish Windows Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tên phiên bản Release (ví dụ: v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Build Windows Desktop App (.zip & Setup .exe)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint & Typecheck
+        run: npm run lint
+
+      - name: Build Windows Release Artifacts
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run app:release
+
+      - name: List Release Artifacts
+        shell: pwsh
+        run: |
+          Get-ChildItem release -File | Select-Object Name, Length
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+          name: "Tinh Ấn Ký ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }} (Windows Desktop App)"
+          draft: false
+          prerelease: false
+          body: |
+            ## ✦ TINH ẤN KÝ — 2D Pixel Action RPG & Gacha (Windows App)
+
+            ### 📦 Hướng dẫn tải & chơi (Không lưu dữ liệu vào ổ C)
+            1. **Bản ZIP chạy ngay (Khuyên dùng — 0 byte lên ổ C):**
+               - Tải file **`TinhAnKy-v*-Windows-x64-PortableFolder.zip`** bên dưới.
+               - Giải nén vào thư mục bất kỳ trên ổ D (ví dụ `D:\TestGame`).
+               - Mở **`TinhAnKy.exe`** → Ở lần đầu khởi chạy, chọn thư mục lưu dữ liệu & file phát sinh của game (**mặc định là thư mục chứa game**).
+            2. **Bản Cài Đặt (`Setup.exe`):**
+               - Tải file **`TinhAnKy-Setup-v*-Windows-x64.exe`**, chọn đường dẫn cài đặt mong muốn (ví dụ `D:\TestGame`) và tạo shortcut ngoài Desktop.
+
+            ### ⚔ Tính năng nổi bật
+            - Nhân vật chính khởi đầu: **Quaterine 5★ (Đấu Sĩ · Ánh Sáng)** cùng **Hàn Thiết Kiếm 3★**.
+            - Hệ thống **Gacha chuẩn Genshin Impact** (160 / **1600 Tinh Ấn**, Pity 90, 50/50, 6 nguồn kiếm Tinh Ấn + đồng tiền **Vàng**).
+            - **11 Nguyên Tố** (9 nguyên tố + **Ánh Sáng, Bóng Tối**) & phản ứng nguyên tố trong chiến đấu 2D Pixel thời gian thực.
+            - **12 Vai Trò & 12 Loại Vũ Khí** (24 nhân vật, 36 vũ khí).
+            - **14 Cấp Bậc Quái** (`Năng` → `Thần`) & **12 Bậc Đột Phá Nhân Vật** (Cấp `1 → 250` → mở khóa `500` tại **Huyền Thoại** → **Cấp Độ Thần Minh** tại bậc **Thần**).
+          files: |
+            release/TinhAnKy-*.zip
+            release/TinhAnKy-Setup-*.exe
+
